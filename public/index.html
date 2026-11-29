@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#070a12">
+<meta name="description" content="CN LOGISTICS & SOURCING — пошаговый путеводитель по покупкам в Китае с доставкой в Беларусь.">
+<title>CN Logistics & Sourcing — учебный кабинет</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/manrope-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/memo.css">
+<link rel="modulepreload" href="/assets/js/app.js">
+</head>
+<body>
+<a class="skip" href="#view">К содержанию</a>
+<div class="read-progress" id="readProgress" aria-hidden="true"><span></span></div>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#/" aria-label="CN Logistics & Sourcing — на главную">
+    <span class="brand-mark" aria-hidden="true">CN</span>
+    <span class="brand-text"><b>CN LOGISTICS</b><small>&amp; SOURCING</small></span>
+  </a>
+  <div class="top-progress" id="topProgress" title="Прогресс обучения">
+    <span class="tp-label">Прогресс</span>
+    <span class="tp-bar"><i></i></span>
+    <span class="tp-num">0/8</span>
+  </div>
+  <div class="top-actions">
+    <a class="icon-btn hide-sm" href="#/search" aria-label="Поиск по курсу" data-tip="Поиск по курсу"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
+    <button class="icon-btn hide-sm" type="button" id="musicBtnTop" aria-label="Музыка" data-tip="Фоновая музыка" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+    <button class="btn-contents" type="button" id="contentsBtn" aria-haspopup="dialog" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Содержание</span></button>
+  </div>
+</header>
+
+<aside class="sidebar" id="sidebar" aria-label="Уроки курса"></aside>
+
+<main id="view" tabindex="-1"></main>
+
+<nav class="bottombar" aria-label="Навигация">
+  <a href="#/" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Главная</span></a>
+  <a href="#/lessons" data-nav="lessons"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></svg><span>Уроки</span></a>
+  <a href="#/search" data-nav="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Поиск</span></a>
+  <button type="button" id="musicBtnBottom" data-nav="music" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Музыка</span></button>
+</nav>
+
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+  <div class="drawer-backdrop" data-close></div>
+  <div class="drawer-panel">
+    <div class="drawer-head">
+      <div>
+        <p class="eyebrow">Программа курса</p>
+        <h2 id="drawerTitle">Содержание</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot">
+      <a href="#/search" class="link-btn" data-close-nav><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Поиск по материалам</a>
+      <form method="post" action="/api/logout"><button type="submit" class="link-btn"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>Выйти</button></form>
+    </div>
+  </div>
+</div>
+
+<div class="music" id="musicPanel" role="dialog" aria-labelledby="musicTitle" hidden>
+  <div class="music-head">
+    <div><p class="eyebrow">Атмосфера</p><h2 id="musicTitle">Фоновая музыка</h2></div>
+    <button class="icon-btn" type="button" id="musicClose" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="music-modes" role="radiogroup" aria-label="Режим">
+    <button type="button" role="radio" data-mode="traditional" aria-checked="true"><b>Традиция</b><small>гуцинь · гучжэн</small></button>
+    <button type="button" role="radio" data-mode="modern" aria-checked="false"><b>Современность</b><small>город · ночь</small></button>
+  </div>
+  <div class="music-now">
+    <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="music-track"><b id="musicTrack">—</b><small id="musicCredit">Оригинальная музыка, синтезируется в браузере</small></div>
+  </div>
+  <div class="music-ctrl">
+    <button class="icon-btn" type="button" id="musicPrev" aria-label="Предыдущий трек"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+    <button class="play-btn" type="button" id="musicPlay" aria-label="Включить музыку"><svg class="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM14 4h4v16h-4z"/></svg></button>
+    <button class="icon-btn" type="button" id="musicNext" aria-label="Следующий трек"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+  </div>
+  <label class="vol"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><input type="range" id="musicVol" min="0" max="100" value="45" aria-label="Громкость"></label>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<button class="to-top" id="toTop" type="button" aria-label="Наверх"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<noscript><p style="padding:24px;color:#fff">Для работы учебного кабинета включите JavaScript.</p></noscript>
+<script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>

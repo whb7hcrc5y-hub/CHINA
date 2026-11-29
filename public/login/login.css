@@ -1,0 +1,42 @@
+:root{--ink:#06080e;--navy:#0b1426;--gold:#c9a96a;--champ:#e8d8b0;--text:#f3efe6;--muted:#9aa3b5;--bord:#7a1a2b;--err:#ff8f8f}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100svh;display:grid;place-items:center;padding:24px 16px;overflow-x:hidden;
+  background:radial-gradient(120% 80% at 80% 0%,#132446 0%,transparent 55%),radial-gradient(90% 70% at 0% 100%,#3a0d17 0%,transparent 60%),var(--ink)}
+.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.routes{width:100%;height:100%}
+.r{fill:none;stroke:url(#lg);stroke-width:1.4;stroke-dasharray:6 10;opacity:.55;animation:flow 26s linear infinite}
+.r2{animation-duration:34s;opacity:.35}.r3{animation-duration:40s;opacity:.3}
+.n{fill:var(--champ);filter:drop-shadow(0 0 6px var(--gold));animation:pulse 3.2s ease-in-out infinite}
+@keyframes flow{to{stroke-dashoffset:-640}}
+@keyframes pulse{50%{opacity:.25}}
+.glyph{position:absolute;right:-2vw;bottom:-6vh;font-family:"CN Deco",serif;font-size:min(42vw,460px);line-height:1;color:#fff;opacity:.035;letter-spacing:-.05em}
+.card{position:relative;width:min(440px,100%);padding:40px 32px 28px;border-radius:24px;
+  background:linear-gradient(180deg,rgba(17,28,52,.82),rgba(9,13,24,.9));border:1px solid rgba(232,216,176,.16);
+  box-shadow:0 40px 120px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.logo{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;margin-bottom:22px;background:linear-gradient(145deg,#14213d,#0a1020);border:1.5px solid var(--gold);box-shadow:0 0 0 6px rgba(201,169,106,.07),0 10px 30px -10px rgba(201,169,106,.5)}
+.logo span{font-family:Manrope,sans-serif;font-weight:800;font-size:24px;letter-spacing:-.04em;background:linear-gradient(180deg,#f5ead0,#c9a96a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyebrow{margin:0 0 8px;font:600 11px/1 Manrope,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+h1{margin:0 0 12px;font:800 clamp(26px,7vw,32px)/1.05 Manrope,sans-serif;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--champ)}
+.lead{margin:0 0 26px;color:var(--muted);font-size:15px;line-height:1.55}
+.lbl{display:block;font:600 13px Manrope,sans-serif;margin-bottom:8px;color:var(--champ)}
+.field{position:relative}
+input{width:100%;height:54px;padding:0 52px 0 18px;border-radius:14px;border:1px solid rgba(232,216,176,.2);background:rgba(3,6,12,.55);color:var(--text);font:500 17px Inter,sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,169,106,.16)}
+.eye{position:absolute;right:6px;top:6px;width:42px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.eye:hover,.eye[aria-pressed=true]{color:var(--champ)}
+.msg{min-height:22px;margin:10px 2px 6px;font-size:14px;color:var(--err)}
+.submit{width:100%;height:54px;border:0;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
+  font:700 16px Manrope,sans-serif;color:#1a1208;background:linear-gradient(180deg,#ecdcb4,#c9a96a);box-shadow:0 12px 30px -12px rgba(201,169,106,.7);transition:transform .15s,filter .2s}
+.submit:hover{filter:brightness(1.06)}.submit:active{transform:scale(.985)}
+.submit[disabled]{opacity:.7;cursor:progress}
+.submit.loading span::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.foot{margin:22px 0 0;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+.shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.ok{transition:opacity .5s,transform .5s;opacity:0;transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

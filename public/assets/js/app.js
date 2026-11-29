@@ -1,0 +1,423 @@
+// CN LOGISTICS & SOURCING — учебный кабинет (SPA на hash-маршрутах)
+//   #/              главная
+//   #/lessons       содержание курса
+//   #/lesson/3      урок, #/lesson/3/address — раздел урока
+//   #/memo/3        памятка к уроку
+//   #/search?q=...  поиск по материалам
+import { LESSONS } from '../../content/lessons/index.js';
+import { CONFIG } from '../../content/config.js';
+import { store } from './store.js';
+import { fmt, plain, icon, esc, pad, cover } from './format.js';
+import { renderBlock, mountBlocks } from './blocks.js';
+import { mountHero } from './hero.js';
+import { initMusic } from './music.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const view = $('#view');
+const total = LESSONS.length;
+const byN = (n) => LESSONS.find((l) => l.n === +n);
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cleanup = [];
+
+/* ───────── Toast ───────── */
+const toastEl = $('#toast');
+let toastTimer = 0;
+function toast(html, actions = [], ico = 'info', ms = 0) {
+  clearTimeout(toastTimer);
+  const icoSvg = ico === 'music' ? '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>' : icon(ico);
+  toastEl.innerHTML = `<span class="toast-ico">${icoSvg}</span><p>${html}</p>${actions.length ? `<div class="tbtns">${actions.map((a, i) => `<button type="button" class="btn btn-sm ${a.primary ? 'btn-gold' : 'btn-ghost'}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}`;
+  toastEl.hidden = false;
+  toastEl.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; toastEl.hidden = true; actions[+b.dataset.a].fn?.(); };
+  const life = ms || (actions.length ? 14000 : 3200);
+  toastTimer = setTimeout(() => (toastEl.hidden = true), life);
+}
+
+/* ───────── Tooltips ───────── */
+const tip = $('#tooltip');
+let tipFor = null;
+function showTip(el) {
+  const text = el.dataset.tip; if (!text) return;
+  tipFor = el;
+  const title = el.dataset.tipTitle;
+  tip.innerHTML = (title && title !== text ? `<b>${esc(title)}</b>` : '') + esc(text);
+  tip.hidden = false;
+  const r = el.getBoundingClientRect(), tr = tip.getBoundingClientRect();
+  let x = r.left + r.width / 2 - tr.width / 2; x = Math.max(12, Math.min(innerWidth - tr.width - 12, x));
+  let y = r.top - tr.height - 10; if (y < 70) y = r.bottom + 10;
+  tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+}
+const hideTip = () => { tip.hidden = true; tipFor = null; };
+document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-tip]'); if (el) showTip(el); else if (tipFor) hideTip(); });
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-tip]');
+  if (el && !el.closest('a,button')) { if (tipFor === el) hideTip(); else showTip(el); }
+  else if (tipFor && !e.target.closest('#tooltip')) hideTip();
+});
+document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-tip]'); if (el && el.matches(':focus-visible')) showTip(el); });
+document.addEventListener('focusout', hideTip);
+addEventListener('scroll', () => tipFor && hideTip(), { passive: true });
+
+/* ───────── Reveal on scroll ───────── */
+const io = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+function reveal(root) { root.querySelectorAll('.reveal').forEach((el) => (io && !reduceMotion() ? io.observe(el) : el.classList.add('in'))); }
+
+/* ───────── Progress UI ───────── */
+function statusOf(n) { return store.isDone(n) ? 'done' : store.get().visited[n] ? 'visited' : ''; }
+function badge(n) {
+  const s = statusOf(n);
+  if (s === 'done') return `<span class="badge done">${icon('check')}Пройден</span>`;
+  if (s === 'visited') return '<span class="badge progress">В процессе</span>';
+  return '<span class="badge">Не начат</span>';
+}
+function updateProgress() {
+  const d = store.doneCount();
+  $('#topProgress .tp-bar i').style.width = `${(d / total) * 100}%`;
+  $('#topProgress .tp-num').textContent = `${d}/${total}`;
+  renderDrawer(); renderSidebar();
+}
+store.on(updateProgress);
+
+/* ───────── Drawer (содержание) ───────── */
+const drawer = $('#drawer');
+let lastFocus = null;
+function renderDrawer() {
+  const cur = currentLessonN();
+  $('#drawerBody').innerHTML = `<ul class="dl">${LESSONS.map((l) => `<li><a href="#/lesson/${l.n}" class="${cur === l.n ? 'current' : ''}">
+    <picture><source type="image/webp" srcset="/assets/img/covers/${l.cover.src}-720.webp"><img src="/assets/img/covers/${l.cover.src}.jpg" alt="" loading="lazy" width="64" height="40"></picture>
+    <span><small>Урок ${pad(l.n)}</small><b>${esc(l.title)}</b><small>${esc(l.subtitle)}</small></span>
+    <span class="st ${statusOf(l.n)}" aria-label="${statusOf(l.n) === 'done' ? 'Пройден' : statusOf(l.n) === 'visited' ? 'В процессе' : 'Не начат'}">${statusOf(l.n) === 'done' ? icon('check') : ''}</span></a></li>`).join('')}</ul>`;
+}
+function openDrawer() { lastFocus = document.activeElement; renderDrawer(); drawer.hidden = false; document.body.style.overflow = 'hidden'; drawer.querySelector('[data-close]:not(.drawer-backdrop)').focus(); }
+function closeDrawer() { if (drawer.hidden) return; drawer.hidden = true; document.body.style.overflow = ''; lastFocus?.focus?.({ preventScroll: true }); }
+$('#contentsBtn').addEventListener('click', openDrawer);
+drawer.addEventListener('click', (e) => { if (e.target.closest('[data-close]') || e.target.closest('a')) closeDrawer(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDrawer();
+  if (e.key === 'Tab' && !drawer.hidden) {
+    const f = [...drawer.querySelectorAll('a,button')].filter((x) => x.offsetParent);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
+
+/* ───────── Sidebar ───────── */
+function renderSidebar() {
+  const side = $('#sidebar');
+  const cur = currentLessonN();
+  const d = store.doneCount();
+  side.innerHTML = `<div class="side-inner"><div class="side-progress"><div class="row"><span class="muted">Пройдено уроков</span><b>${d}/${total}</b></div><div class="tp-bar" style="width:100%"><i style="width:${(d / total) * 100}%"></i></div></div>
+    <ul class="side-list">${LESSONS.map((l) => `<li class="${store.isDone(l.n) ? 'done' : ''}"><a href="#/lesson/${l.n}" class="${cur === l.n ? 'current' : ''}" style="--accent:${l.accent}"><span class="side-num">${store.isDone(l.n) ? icon('check') : pad(l.n)}</span><span class="side-title">${esc(l.title)}<small>${esc(l.subtitle)}</small></span></a>
+      ${cur === l.n ? `<ul class="side-sub">${l.sections.map((s) => `<li><a href="#/lesson/${l.n}/${s.id}" data-sec="${s.id}">${esc(s.title)}</a></li>`).join('')}<li><a href="#/memo/${l.n}">Памятка к уроку</a></li></ul>` : ''}</li>`).join('')}</ul></div>`;
+}
+
+/* ───────── Router ───────── */
+function parse() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [path, q] = h.split('?');
+  const parts = path.split('/').filter(Boolean);
+  return { parts, q: new URLSearchParams(q || '') };
+}
+function currentLessonN() { const { parts } = parse(); return (parts[0] === 'lesson' || parts[0] === 'memo') ? +parts[1] : 0; }
+
+function setNav(key) {
+  document.querySelectorAll('.bottombar [data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === key));
+}
+
+let lastPathKey = '';
+function route() {
+  const { parts, q } = parse();
+  const key = parts.slice(0, 2).join('/');
+  const sameView = key === lastPathKey && parts[0] === 'lesson';
+  if (sameView) { scrollToSection(parts[2]); return; }
+  lastPathKey = key;
+  cleanup.forEach((fn) => fn && fn()); cleanup = [];
+  hideTip(); closeDrawer();
+  let n;
+  document.body.classList.remove('has-side');
+  $('#topbar').classList.remove('on-hero');
+  if (parts[0] === 'lesson' && (n = byN(parts[1]))) { lessonView(n, parts[2]); setNav('lessons'); }
+  else if (parts[0] === 'memo' && (n = byN(parts[1]))) { memoView(n, q.has('print')); setNav('lessons'); }
+  else if (parts[0] === 'lessons') { lessonsView(); setNav('lessons'); }
+  else if (parts[0] === 'search') { searchView(q.get('q') || ''); setNav('search'); }
+  else { homeView(); setNav('home'); }
+  renderSidebar();
+  view.classList.remove('view-enter'); void view.offsetWidth; view.classList.add('view-enter');
+  reveal(view);
+  if (parts[0] !== 'lesson' || !parts[2]) window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+/* ───────── Home ───────── */
+function homeView() {
+  const d = store.doneCount();
+  const last = store.get().last;
+  const lastL = last && byN(last.n);
+  const firstUndone = LESSONS.find((l) => !store.isDone(l.n)) || LESSONS[0];
+  const cont = lastL || firstUndone;
+  view.innerHTML = `
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-scene" aria-hidden="true"></div>
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="hero-road" aria-hidden="true"></div>
+    <div class="hero-inner hero-title-reveal">
+      <p class="eyebrow">Интерактивный учебный кабинет</p>
+      <h1 id="heroTitle"><span class="l1">CN LOGISTICS<br>&amp; SOURCING</span></h1>
+      <p class="hero-lead">От первого заказа в Китае до получения груза в Беларуси.</p>
+      <p class="hero-sub">Твой пошаговый путеводитель по миру китайских покупок.</p>
+      <div class="hero-cta">
+        <button class="btn btn-gold" type="button" data-start>${icon('book')}Начать обучение</button>
+        ${last ? `<a class="btn btn-ghost" href="#/${last.route || `lesson/${last.n}`}">Продолжить · Урок ${pad(last.n)}${icon('arrow')}</a>` : `<a class="btn btn-ghost" href="#/lesson/6">${icon('route')}Маршрут груза</a>`}
+      </div>
+      <div class="hero-meta"><div><b>${total}</b>уроков</div><div><b>${total}</b>памяток в PDF</div><div><b>10</b>этапов маршрута</div><div><b>${d}/${total}</b>ваш прогресс</div></div>
+    </div>
+    <span class="hero-scroll" aria-hidden="true"></span>
+  </section>
+
+  <section class="section" aria-labelledby="contTitle">
+    <div class="continue reveal">
+      <div class="continue-row"><div class="ring" style="--p:${Math.round((d / total) * 100)}"><span>${Math.round((d / total) * 100)}%</span></div>
+        <div><p class="eyebrow">${last ? 'Продолжить обучение' : 'Начните с первого урока'}</p><h3 id="contTitle">Урок ${pad(cont.n)} · ${esc(cont.title)}</h3><p>${esc(cont.subtitle)}</p></div></div>
+      <a class="btn btn-gold" href="#/${last && lastL ? last.route : `lesson/${cont.n}`}">${last ? 'Продолжить' : 'Начать'}${icon('arrow')}</a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="progTitle" style="padding-top:0">
+    <div class="section-head reveal"><p class="eyebrow">Программа</p><h2 id="progTitle">Восемь шагов к первой самостоятельной закупке</h2>
+      <p>Каждый урок — отдельная глава: объяснение, пошаговые инструкции, примеры, предупреждения, интерактивные чек‑листы и памятка для скачивания.</p></div>
+    <div class="lesson-grid">${LESSONS.map((l) => `<a class="lcard reveal" href="#/lesson/${l.n}" style="--accent:${l.accent}">
+      <div class="lcard-img">${cover(l.cover.src, l.cover.alt, { sizes: '(min-width:1000px) 25vw, (min-width:560px) 50vw, 100vw' })}</div>
+      <div class="lcard-body"><div class="lcard-top"><span class="lcard-num">УРОК ${pad(l.n)}</span>${badge(l.n)}</div><h3>${esc(l.title)}</h3><p>${esc(l.subtitle)}</p>
+      <div class="lcard-meta"><span>${icon('clock', 'inl')} ${esc(l.duration)}</span></div></div></a>`).join('')}</div>
+  </section>
+
+  <section class="section" aria-labelledby="pathTitle" style="padding-top:0">
+    <div class="section-head reveal"><p class="eyebrow">Весь процесс</p><h2 id="pathTitle">Путь вашего заказа</h2><p>Пройдите курс по порядку — каждый урок закрывает один участок пути.</p></div>
+    <div class="journey reveal">${['Регистрация', 'Оплата', 'Выбор товара', 'Заказ', 'Китайский склад', 'Карго', 'Международная доставка', 'Москва', 'Беларусь', 'Получение'].map((x) => `<span>${x}</span>`).join('<i></i>')}</div>
+  </section>
+
+  <section class="section" aria-labelledby="memoTitle" style="padding-top:0">
+    <div class="section-head reveal"><p class="eyebrow">Памятки</p><h2 id="memoTitle">Шпаргалки к каждому уроку</h2><p>Откройте на сайте, скачайте в PDF или распечатайте.</p></div>
+    <div class="memo-grid">${LESSONS.map((l) => `<a class="memo-link reveal" href="#/memo/${l.n}"><span class="memo-ico" style="color:${l.accent}">${pad(l.n)}</span><span><b>${esc(l.memo.title.join(' '))}</b><small>Памятка к уроку ${l.n}</small></span></a>`).join('')}</div>
+  </section>
+  <footer class="foot"><b>${esc(CONFIG.brand)}</b><br>Учебные материалы курса «${esc(CONFIG.courseName)}». Только для учеников курса.</footer>`;
+  view.querySelector('[data-start]').addEventListener('click', openDrawer);
+  $('#topbar').classList.add('on-hero');
+  cleanup.push(mountHero(view.querySelector('.hero')));
+  const onS = () => $('#topbar').classList.toggle('on-hero', scrollY < 40);
+  addEventListener('scroll', onS, { passive: true });
+  cleanup.push(() => removeEventListener('scroll', onS));
+}
+
+/* ───────── Lessons index ───────── */
+function lessonsView() {
+  const d = store.doneCount();
+  view.innerHTML = `<div class="page">
+    <div class="section-head"><p class="eyebrow">Программа курса</p><h2>Содержание</h2><p>Пройдено ${d} из ${total} уроков. Прогресс сохраняется на этом устройстве.</p></div>
+    <div class="lindex">${LESSONS.map((l) => `<a class="lrow reveal" href="#/lesson/${l.n}"><picture><source type="image/webp" srcset="/assets/img/covers/${l.cover.src}-720.webp"><img src="/assets/img/covers/${l.cover.src}.jpg" alt="" loading="lazy"></picture>
+      <span><small>Урок ${pad(l.n)} · ${esc(l.duration)}</small><b>${esc(l.title)}</b><small>${esc(l.subtitle)}</small></span>${badge(l.n)}</a>`).join('')}</div>
+    <div class="complete" style="margin-top:28px"><h3>Начать заново?</h3><p>Сбросит отметки уроков, чек‑листы и место, где вы остановились.</p><button type="button" class="btn btn-ghost btn-sm" data-reset>Сбросить прогресс</button></div>
+  </div>`;
+  view.querySelector('[data-reset]').addEventListener('click', () => {
+    toast('Сбросить весь прогресс обучения?', [{ label: 'Сбросить', primary: true, fn: () => { store.reset(); route(); toast('Прогресс сброшен.'); } }, { label: 'Отмена' }], 'alert');
+  });
+  document.body.classList.add('has-side');
+}
+
+/* ───────── Lesson ───────── */
+function lessonView(L, secId) {
+  document.body.classList.add('has-side');
+  store.visit(L.n);
+  const prev = byN(L.n - 1), next = byN(L.n + 1);
+  const done = store.isDone(L.n);
+  view.innerHTML = `<article class="lesson" data-n="${L.n}" style="--accent:${L.accent}">
+    <header class="lhero">
+      <div class="lhero-cover">${cover(L.cover.src, L.cover.alt, { eager: true, sizes: '(min-width:1100px) 55vw, 100vw' })}</div>
+      <div class="lhero-text">
+        <nav class="crumbs" aria-label="Навигация"><a href="#/">Главная</a><span>/</span><a href="#/lessons">Уроки</a><span>/</span><span>Урок ${pad(L.n)}</span></nav>
+        <h1><span class="num">${pad(L.n)}</span>${esc(L.title)}</h1>
+        <p class="subtitle">${esc(L.subtitle)}</p>
+        <div class="meta-row"><div>Урок<b>${pad(L.n)} из ${pad(total)}</b></div><div>Разделов<b>${L.sections.length}</b></div><div>Время<b>${esc(L.duration)}</b></div><div>Понадобится<b>${esc(L.need)}</b></div></div>
+        <div class="lhero-actions"><a class="btn btn-ghost btn-sm" href="#/memo/${L.n}">${icon('doc')}Памятка</a><button type="button" class="btn btn-sm ${done ? 'btn-done' : 'btn-ghost'}" data-done>${icon('check')}${done ? 'Урок пройден' : 'Отметить пройденным'}</button></div>
+      </div>
+    </header>
+    <div class="lesson-body"><div class="prose">
+      <p class="intro">${fmt(L.intro)}</p>
+      <nav class="toc" aria-label="Разделы урока"><p class="eyebrow">В этом уроке</p><ol>${L.sections.map((s) => `<li><a href="#/lesson/${L.n}/${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></nav>
+      ${L.sections.map((s, i) => `<section class="lsec ${s.big ? 'big' : ''}" id="sec-${s.id}" data-sec="${s.id}" aria-labelledby="h-${s.id}">
+        <div class="lsec-head"><span class="lsec-num">${pad(i + 1)}</span><h2 id="h-${s.id}">${esc(s.title)}</h2></div>
+        ${s.blocks.map((b) => renderBlock(b, L)).join('')}</section>`).join('')}
+      <section class="summary" data-glyph="${esc(L.glyph)}" aria-labelledby="sumT"><p class="eyebrow">Итог урока</p><h2 id="sumT">Главное за ${esc(L.duration.replace('≈ ', ''))}</h2><ol>${L.summary.map((x) => `<li><span>${fmt(x)}</span></li>`).join('')}</ol></section>
+      <div class="memo-cta"><span class="memo-ico" style="color:${L.accent}">${pad(L.n)}</span><div><h3>Памятка к уроку</h3><p>Короткая шпаргалка: откройте, скачайте в PDF или распечатайте.</p></div>
+        <div class="acts"><a class="btn btn-ghost btn-sm" href="#/memo/${L.n}">${icon('doc')}Открыть памятку</a><a class="btn btn-ghost btn-sm" href="/assets/memos/memo-${pad(L.n)}.pdf" download>${icon('download')}Скачать PDF</a></div></div>
+      <div class="complete ${done ? 'is-done' : ''}"><h3>${done ? 'Урок пройден' : 'Разобрались с уроком?'}</h3><p>${done ? 'Отметка сохранена. Можно переходить к следующему уроку.' : 'Отметьте урок, чтобы видеть прогресс обучения.'}</p>
+        <button type="button" class="btn ${done ? 'btn-ghost' : 'btn-gold'}" data-done>${icon('check')}${done ? 'Снять отметку' : 'Отметить урок пройденным'}</button></div>
+      <nav class="pager" aria-label="Соседние уроки">${prev ? `<a href="#/lesson/${prev.n}"><small>← Урок ${pad(prev.n)}</small><b>${esc(prev.title)}</b></a>` : ''}${next ? `<a class="next" href="#/lesson/${next.n}"><small>Урок ${pad(next.n)} →</small><b>${esc(next.title)}</b></a>` : `<a class="next" href="#/lessons"><small>Курс →</small><b>Содержание</b></a>`}</nav>
+    </div></div></article>`;
+
+  view.querySelectorAll('[data-done]').forEach((b) => b.addEventListener('click', () => {
+    const was = store.isDone(L.n);
+    store.setDone(L.n, !was);
+    if (!was) toast(next ? `<b>Урок ${L.n} пройден!</b> Следующий: ${esc(next.title)}.` : '<b>Все уроки пройдены!</b> Поздравляем!', next ? [{ label: 'Дальше', primary: true, fn: () => (location.hash = `#/lesson/${next.n}`) }] : [], 'check', 6000);
+    const y = scrollY; lastPathKey = ''; route(); scrollTo(0, y);
+  }));
+  cleanup.push(mountBlocks(view, L, LESSONS));
+
+  // Прогресс чтения, подсветка раздела, «продолжить с места»
+  const bar = $('#readProgress span');
+  const secs = [...view.querySelectorAll('.lsec')];
+  let curSec = '';
+  let saveT = 0;
+  const onScroll = () => {
+    const h = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = `scaleX(${h > 0 ? Math.min(1, scrollY / h) : 0})`;
+    let id = '';
+    for (const s of secs) if (s.getBoundingClientRect().top < innerHeight * 0.35) id = s.dataset.sec;
+    if (id !== curSec) {
+      curSec = id;
+      document.querySelectorAll('.side-sub a[data-sec]').forEach((a) => a.classList.toggle('cur', a.dataset.sec === id));
+    }
+    clearTimeout(saveT);
+    saveT = setTimeout(() => store.setLast({ n: L.n, route: `lesson/${L.n}${curSec ? '/' + curSec : ''}`, sec: curSec }), 400);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  cleanup.push(() => { removeEventListener('scroll', onScroll); bar.style.transform = 'scaleX(0)'; clearTimeout(saveT); });
+  store.setLast({ n: L.n, route: `lesson/${L.n}${secId ? '/' + secId : ''}` });
+  if (secId) requestAnimationFrame(() => scrollToSection(secId, true)); else onScroll();
+}
+
+function scrollToSection(id, instant) {
+  if (!id) { scrollTo({ top: 0, behavior: reduceMotion() || instant ? 'auto' : 'smooth' }); return; }
+  const el = document.getElementById(`sec-${id}`);
+  if (el) el.scrollIntoView({ behavior: reduceMotion() || instant ? 'auto' : 'smooth', block: 'start' });
+}
+
+/* ───────── Memo ───────── */
+export function memoHtml(L) {
+  const M = L.memo;
+  return `<article class="memo-doc" data-n="${L.n}" style="--ma:${L.accent}">
+    <header class="mh">
+      <div class="mh-glyph" aria-hidden="true">${esc(L.glyph)}</div>
+      <div class="mh-stamp" aria-hidden="true">中<br>国</div>
+      <div class="mh-brand"><i>CN</i><span>${esc(CONFIG.brand)}</span></div>
+      <p class="mh-eyebrow">Памятка к уроку ${L.n}</p>
+      <h1>${esc(M.title[0])}<span>${esc(M.title[1])}</span></h1>
+      <p class="mh-lead">${fmt(M.lead)}</p>
+      <div class="mh-meta">${M.meta.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+    </header>
+    <div class="mb">${M.steps.map((s, i) => `<section class="mstep"><div class="mstep-n"><small>ШАГ</small><b>${pad(i + 1)}</b></div><div>
+      <h2>${fmt(s.title)}${s.sub ? ` <em>· ${fmt(s.sub)}</em>` : ''}</h2>
+      <ol class="mrows">${s.items.map((it, k) => `<li><i>${k + 1}</i><span>${fmt(it)}</span></li>`).join('')}</ol>
+      ${s.path ? `<div class="mpath">Путь:${s.path.map((p) => `<span>${esc(p)}</span>`).join('<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>')}</div>` : ''}
+      ${s.tip ? `<div class="mtip"><i><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></i><span>${fmt(s.tip)}</span></div>` : ''}
+    </div></section>`).join('')}</div>
+    <aside class="mimp"><div><small>ВАЖНО</small><p>${fmt(M.important)}</p></div><span class="ring-ico"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.3A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span></aside>
+    <footer class="mf"><b>${esc(CONFIG.courseName)} · Урок ${L.n}</b><span>${esc(M.footer)}</span></footer>
+  </article>`;
+}
+
+function memoView(L, printMode) {
+  document.body.classList.add('has-side');
+  const pdf = L.memo.pdf || `/assets/memos/memo-${pad(L.n)}.pdf`;
+  view.innerHTML = `<div class="memo-page">
+    <div class="memo-toolbar no-print">
+      <a class="btn btn-ghost" href="#/lesson/${L.n}">${icon('arrowL')}К уроку</a>
+      <div class="grp"><a class="btn btn-gold" href="${esc(pdf)}" download="CN-памятка-урок-${pad(L.n)}.pdf">${icon('download')}PDF</a><button class="btn btn-ghost" type="button" data-print>${icon('print')}Печать</button></div>
+    </div>
+    ${memoHtml(L)}
+    ${L.memo.original ? `<div class="memo-orig no-print"><h3>${esc(L.memo.original.label)}</h3><p>Исходный файл памятки, предоставленный автором курса.</p>
+      <a href="/assets/img/covers/${L.memo.original.src}.jpg" target="_blank" rel="noopener"><picture><source type="image/webp" srcset="/assets/img/covers/${L.memo.original.src}-720.webp 720w, /assets/img/covers/${L.memo.original.src}.webp 1254w" sizes="420px"><img src="/assets/img/covers/${L.memo.original.src}.jpg" alt="${esc(L.memo.original.label)}" loading="lazy"></picture></a>
+      <p style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="/assets/img/covers/${L.memo.original.src}.jpg" download>${icon('download')}Скачать оригинал</a></p></div>` : ''}
+    <nav class="pager no-print">${byN(L.n - 1) ? `<a href="#/memo/${L.n - 1}"><small>← Памятка ${L.n - 1}</small><b>${esc(byN(L.n - 1).title)}</b></a>` : ''}${byN(L.n + 1) ? `<a class="next" href="#/memo/${L.n + 1}"><small>Памятка ${L.n + 1} →</small><b>${esc(byN(L.n + 1).title)}</b></a>` : ''}</nav>
+  </div>`;
+  view.querySelector('[data-print]').addEventListener('click', () => window.print());
+  if (printMode) document.documentElement.classList.add('print-mode');
+}
+
+/* ───────── Search ───────── */
+let INDEX = null;
+const norm = (s) => s.toLowerCase().replace(/ё/g, 'е');
+function buildIndex() {
+  INDEX = [];
+  const blockText = (b, L) => {
+    const parts = [];
+    for (const k of ['html', 'text', 'title', 'extra', 'q']) if (typeof b[k] === 'string') parts.push(b[k]);
+    for (const it of b.items || []) parts.push(typeof it === 'string' ? it : Object.values(it).filter((v) => typeof v === 'string').join(' '));
+    for (const r of b.rows || []) parts.push(r.join(' '));
+    if (b.t === 'route') for (const s of L.route.stages) parts.push(`${s.title}. ${s.place}. ${s.text} ${s.you}`);
+    if (b.t === 'waybill') for (const f of L.waybill.fields) parts.push(`${f.label}. ${f.hint}`);
+    return parts.map(plain).join(' ');
+  };
+  for (const L of LESSONS) {
+    INDEX.push({ L, sec: null, title: `${L.title} — ${L.subtitle}`, text: plain(L.intro + ' ' + L.summary.join(' ')) });
+    for (const s of L.sections) INDEX.push({ L, sec: s, title: s.title, text: s.blocks.map((b) => blockText(b, L)).join(' ') });
+    INDEX.push({ L, sec: 'memo', title: `Памятка: ${L.memo.title.join(' ')}`, text: plain([L.memo.lead, ...L.memo.steps.flatMap((s) => [s.title, ...s.items, s.tip || '']), L.memo.important].join(' ')) });
+  }
+}
+function search(q) {
+  if (!INDEX) buildIndex();
+  const words = norm(q).split(/\s+/).filter((w) => w.length > 1);
+  if (!words.length) return [];
+  const res = [];
+  for (const it of INDEX) {
+    const T = norm(it.title), X = norm(it.text);
+    let score = 0, ok = true;
+    for (const w of words) {
+      const inT = T.includes(w), inX = X.includes(w);
+      if (!inT && !inX) { ok = false; break; }
+      score += (inT ? 6 : 0) + (inX ? 1 + Math.min(4, X.split(w).length - 1) : 0);
+    }
+    if (ok) res.push({ ...it, score, words });
+  }
+  return res.sort((a, b) => b.score - a.score).slice(0, 30);
+}
+function snippet(text, words) {
+  const X = norm(text);
+  let i = -1; for (const w of words) { i = X.indexOf(w); if (i >= 0) break; }
+  const start = Math.max(0, i - 70), end = Math.min(text.length, (i < 0 ? 0 : i) + 150);
+  let s = esc((start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : ''));
+  for (const w of words) s = s.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/е/g, '[её]')})`, 'gi'), '<mark>$1</mark>');
+  return s;
+}
+function searchView(q) {
+  document.body.classList.add('has-side');
+  view.innerHTML = `<div class="page"><div class="prose">
+    <div class="section-head"><p class="eyebrow">Поиск</p><h2>Поиск по материалам курса</h2></div>
+    <form class="search-box" role="search" onsubmit="return false">${icon('search')}<input type="search" id="q" placeholder="Например: адрес склада, накладная, размер…" value="${esc(q)}" aria-label="Поисковый запрос" autocomplete="off" enterkeyhint="search"></form>
+    <div id="sr"></div></div></div>`;
+  const input = $('#q'), out = $('#sr');
+  const run = () => {
+    const v = input.value.trim();
+    history.replaceState(null, '', `#/search${v ? '?q=' + encodeURIComponent(v) : ''}`);
+    if (v.length < 2) {
+      out.innerHTML = `<p class="muted">Популярные запросы:</p><div class="chips">${['адрес склада', 'клиентский код', 'видео склада', 'размер', 'накладная', 'консолидация', 'кошелёк', 'отзывы', 'повреждение'].map((c) => `<button type="button">${c}</button>`).join('')}</div>`;
+      return;
+    }
+    const r = search(v);
+    out.innerHTML = r.length ? `<p class="muted">Найдено: ${r.length}</p><ul class="sr">${r.map((it) => {
+      const href = it.sec === 'memo' ? `#/memo/${it.L.n}` : it.sec ? `#/lesson/${it.L.n}/${it.sec.id}` : `#/lesson/${it.L.n}`;
+      return `<li><a href="${href}"><small>Урок ${pad(it.L.n)} · ${esc(it.L.title)}</small><b>${esc(it.title)}</b><p>${snippet(it.text, it.words)}</p></a></li>`;
+    }).join('')}</ul>` : `<div class="empty">Ничего не найдено по запросу «${esc(v)}». Попробуйте другое слово.</div>`;
+  };
+  let t = 0;
+  input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 120); });
+  out.addEventListener('click', (e) => { const b = e.target.closest('.chips button'); if (b) { input.value = b.textContent; run(); } });
+  run();
+  if (matchMedia('(hover:hover)').matches) input.focus();
+}
+
+/* ───────── To top ───────── */
+const toTop = $('#toTop');
+addEventListener('scroll', () => toTop.classList.toggle('show', scrollY > 700), { passive: true });
+toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }));
+
+/* ───────── Init ───────── */
+if (reduceMotion()) document.documentElement.classList.add('reduce-motion');
+updateProgress();
+route();
+initMusic({ toast, toastBusy: () => !toastEl.hidden });
+// Продолжить с последнего места (только при открытии главной без конкретного адреса)
+if (!location.hash && store.get().last && store.get().last.at > Date.now() - 1000 * 60 * 60 * 24 * 60) {
+  const l = store.get().last; const L = byN(l.n);
+  if (L) setTimeout(() => toast(`Продолжить с места, где вы остановились? <b>Урок ${pad(L.n)} · ${esc(L.title)}</b>`, [{ label: 'Продолжить', primary: true, fn: () => (location.hash = `#/${l.route}`) }, { label: 'Позже' }], 'book', 10000), 900);
+}

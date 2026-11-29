@@ -1,0 +1,95 @@
+/* ═══════════════════════════════════════════════════════════
+   Шаблон памяток CN LOGISTICS & SOURCING (по образцу памятки WeChat)
+   ═══════════════════════════════════════════════════════════ */
+.memo-page{padding:calc(var(--top-h) + 16px) 12px 40px;max-width:980px;margin:0 auto}
+.memo-toolbar{position:sticky;top:calc(var(--top-h) + 8px);z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px;margin-bottom:16px;border-radius:16px;background:rgba(11,17,32,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line-2)}
+.memo-toolbar .grp{display:flex;gap:8px;flex-wrap:wrap}
+.memo-toolbar .btn{--h:42px;padding:0 14px;font-size:14px;border-radius:11px}
+.memo-orig{margin:22px 0 0;padding:16px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface)}
+.memo-orig h3{font-size:17px;margin-bottom:4px}
+.memo-orig p{font-size:14px;color:var(--muted)}
+.memo-orig img{max-width:420px;width:100%;border-radius:10px;border:1px solid var(--line);margin-top:10px}
+
+.memo-doc{--ma:#3fbf6a;--ink:#14171c;--sub:#5d6470;--rule:#e4e6ea;
+  background:#fff;color:var(--ink);font-family:Inter,system-ui,sans-serif;border-radius:14px;overflow:hidden;box-shadow:0 40px 80px -40px #000;max-width:860px;margin:0 auto;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mh{position:relative;overflow:hidden;color:#fff;padding:34px 22px 0;
+  background:radial-gradient(70% 90% at 78% 22%,color-mix(in srgb,var(--ma) 42%,#0a0f0c) 0%,transparent 70%),linear-gradient(160deg,#0f1512 0%,#0a0d0c 100%)}
+.mh-glyph{position:absolute;right:-8px;top:10px;font:700 clamp(96px,26vw,190px)/1 "CN Deco","Noto Serif CJK SC",serif;color:rgba(255,255,255,.07);letter-spacing:-.04em;white-space:nowrap;pointer-events:none}
+.mh-stamp{position:absolute;right:20px;top:58%;width:72px;height:72px;border:2.5px solid #c23a2c;border-radius:6px;transform:rotate(-6deg);display:grid;place-items:center;color:#d0463a;font:700 22px/1.05 "CN Deco","Noto Serif CJK SC",serif;text-align:center;opacity:.9}
+.mh-brand{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:20px}
+.mh-brand i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;border:1.2px solid #c9a96a;font:800 11px/1 Manrope,sans-serif;font-style:normal;color:#e8d8b0;background:#0b1426}
+.mh-brand span{font:800 10.5px Manrope,sans-serif;letter-spacing:.16em;color:rgba(255,255,255,.75)}
+.mh-eyebrow{position:relative;display:flex;align-items:center;gap:10px;font:800 11px Manrope,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--ma);margin:0 0 14px}
+.mh-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ma)}
+.mh h1{position:relative;font:800 clamp(38px,10vw,64px)/.98 Manrope,sans-serif;letter-spacing:-.035em;margin:0 0 18px;color:#fff;max-width:78%}
+.mh h1 span{display:block;color:var(--ma)}
+.mh-lead{position:relative;font-size:16px;line-height:1.5;color:rgba(255,255,255,.8);max-width:30em;margin:0 0 22px;padding-right:70px}
+.mh-meta{position:relative;display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px;padding:16px 0 20px;border-top:1px solid rgba(255,255,255,.14)}
+.mh-meta small{display:block;font-size:12px;color:rgba(255,255,255,.55);margin-bottom:2px;letter-spacing:.02em}
+.mh-meta b{font:700 14.5px Manrope,sans-serif;color:#fff}
+.mb{padding:28px 22px 8px}
+.mstep{display:grid;grid-template-columns:1fr;gap:4px;margin-bottom:26px;break-inside:avoid;page-break-inside:avoid}
+.mstep-n small{display:block;font:800 10px Manrope,sans-serif;letter-spacing:.3em;color:var(--sub);margin-bottom:2px}
+.mstep-n b{font:800 52px/1 Manrope,sans-serif;letter-spacing:-.04em;color:var(--ma)}
+.mstep h2{font:800 22px/1.2 Manrope,sans-serif;margin:4px 0 12px;color:var(--ink);letter-spacing:-.01em}
+.mstep h2 em{font-style:normal;font-weight:500;color:#7d8490}
+.mrows{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.mrows li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.5;color:#2b2f36}
+.mrows li i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 12px Manrope,sans-serif;font-style:normal;color:color-mix(in srgb,var(--ma) 85%,#000);background:color-mix(in srgb,var(--ma) 12%,#fff);border:1px solid color-mix(in srgb,var(--ma) 25%,#fff)}
+.mrows strong{color:var(--ink)}
+.memo-doc .ui{background:#14171c;color:#fff;border:0;height:1.6em;padding:0 8px;border-radius:6px;font-size:.88em}
+.memo-doc .act{background:var(--ma);color:#fff;height:1.6em;padding:0 9px;border-radius:6px;font-size:.88em}
+.memo-doc[data-n="8"] .act,.memo-doc[data-n="6"] .act,.memo-doc[data-n="2"] .act{color:#1a1208}
+.memo-doc .cnt{background:#f6f2e8;border:1px dashed #cdbb94;color:#5a4a26;font-size:.92em}
+.memo-doc .mut{color:#8a9099}
+.memo-doc .tip-term{color:inherit}
+.mpath{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:14px 0 4px;font-size:13.5px;color:#7d8490}
+.mpath span{display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:30px;border:1px solid #d6d9de;color:var(--ink);font:700 13px Manrope,sans-serif}
+.mpath svg{width:14px;height:14px;color:var(--ma);stroke:currentColor;fill:none;stroke-width:2}
+.mtip{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;margin-top:16px;padding:14px 16px;border-radius:14px;background:#f3f5f4;border-left:3px solid var(--ma);font-size:15px;line-height:1.5;color:#3a3f47}
+.mtip i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--ma);color:#fff}
+.mtip i svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2}
+.mtip strong{color:var(--ink)}
+.mimp{position:relative;margin:6px 22px 22px;padding:22px 20px;border-radius:18px;color:#fff;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;
+  background:radial-gradient(60% 120% at 0% 100%,color-mix(in srgb,var(--ma) 40%,transparent),transparent 70%),#111814;break-inside:avoid}
+.mimp small{display:block;font:800 11px Manrope,sans-serif;letter-spacing:.3em;color:var(--ma);margin-bottom:8px}
+.mimp p{margin:0;font-size:16px;line-height:1.55;color:rgba(255,255,255,.88)}
+.mimp p strong{color:#fff}
+.mimp .ring-ico{width:70px;height:70px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ma) 60%,transparent);display:grid;place-items:center;color:var(--ma)}
+.mimp .ring-ico svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8}
+.mf{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 22px;padding:14px 0 20px;border-top:1px solid var(--rule);font-size:12.5px;color:#8a9099}
+.mf b{color:var(--ink);font:800 12.5px Manrope,sans-serif}
+
+@media (min-width:640px){
+  .mh{padding:46px 48px 0}
+  .mh-meta{grid-template-columns:repeat(4,1fr)}
+  .mh-stamp{right:48px;width:86px;height:86px;font-size:26px}
+  .mb{padding:40px 48px 10px}
+  .mstep{grid-template-columns:120px 1fr;gap:8px}
+  .mstep h2{margin-top:22px}
+  .mimp{margin:10px 48px 30px;padding:28px 32px}
+  .mf{margin:0 48px}
+}
+@media (max-width:420px){.mimp{grid-template-columns:1fr}.mimp .ring-ico{display:none}.mh-stamp{width:58px;height:58px;font-size:17px;top:auto;bottom:118px}}
+
+/* Печать и PDF: только документ памятки */
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important}
+  .memo-page{padding:0;max-width:none}
+  .memo-toolbar,.memo-orig{display:none!important}
+  .memo-doc{box-shadow:none;border-radius:0;max-width:none;width:210mm}
+  .mh{padding:12mm 14mm 0}
+  .mh-meta{grid-template-columns:repeat(4,1fr)}
+  .mh-stamp{right:14mm;width:22mm;height:22mm;font-size:26px}
+  .mb{padding:10mm 14mm 2mm}
+  .mstep{grid-template-columns:28mm 1fr;gap:8px;margin-bottom:6mm}
+  .mstep h2{margin-top:6mm}
+  .mimp{margin:2mm 14mm 6mm}
+  .mf{margin:0 14mm}
+  .mrows li{padding:8px 0;font-size:14px;break-inside:avoid}
+  .mstep{break-inside:auto;page-break-inside:auto}
+  .mh-lead{margin-bottom:14px}
+  .mh h1{font-size:52px;margin-bottom:12px}
+}

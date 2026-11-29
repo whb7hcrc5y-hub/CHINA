@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#070a12">
+<title>Вход — CN Logistics & Sourcing</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/manrope-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/login/fonts.css">
+<link rel="stylesheet" href="/login/login.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <svg class="routes" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#c9a96a" stop-opacity="0"/><stop offset=".5" stop-color="#e8d8b0"/><stop offset="1" stop-color="#c9a96a" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path class="r r1" d="M-50 620 C 250 520, 420 660, 640 500 S 1000 300, 1260 360"/>
+    <path class="r r2" d="M-50 300 C 200 380, 480 220, 720 300 S 1050 520, 1260 440"/>
+    <path class="r r3" d="M100 850 C 300 640, 600 760, 820 600 S 1100 200, 1180 -40"/>
+    <circle class="n" cx="640" cy="500" r="3"/><circle class="n" cx="720" cy="300" r="3"/><circle class="n" cx="820" cy="600" r="3"/>
+  </svg>
+  <div class="glyph">物流</div>
+</div>
+<main class="card" id="card">
+  <div class="logo" aria-hidden="true"><span>CN</span></div>
+  <p class="eyebrow">Учебный кабинет</p>
+  <h1>CN LOGISTICS<br><em>&amp; SOURCING</em></h1>
+  <p class="lead">Введите пароль ученика, который вы получили после записи на курс.</p>
+  <form id="form" novalidate>
+    <label for="pw" class="lbl">Пароль</label>
+    <div class="field">
+      <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus aria-describedby="msg" enterkeyhint="go">
+      <button type="button" class="eye" id="eye" aria-label="Показать пароль" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+    <p class="msg" id="msg" role="alert" aria-live="assertive"></p>
+    <button class="submit" id="submit" type="submit"><span>Войти в кабинет</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+  <p class="foot">Нет пароля? Напишите куратору курса.<br>Сессия сохраняется на этом устройстве 30 дней.</p>
+</main>
+<script src="/login/login.js" defer></script>
+</body>
+</html>

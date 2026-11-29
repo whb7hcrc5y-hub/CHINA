@@ -1,0 +1,23 @@
+{
+  "name": "cn-logistics-learning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CN LOGISTICS & SOURCING — интерактивное учебное пространство",
+  "type": "module",
+  "scripts": {
+    "images": "node scripts/optimize-images.mjs",
+    "covers": "node scripts/build-covers.mjs && node scripts/optimize-images.mjs",
+    "map": "node scripts/build-map.mjs public/assets/js/map-data.js",
+    "memos:pdf": "node scripts/build-memos.mjs",
+    "check": "node scripts/check.mjs",
+    "test:auth": "node scripts/test-auth.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "d3-geo": "^3.1.1",
+    "playwright": "*",
+    "sharp": "^0.33.5",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}
