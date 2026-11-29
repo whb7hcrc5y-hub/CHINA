@@ -5,7 +5,6 @@ const env = { COURSE_PASSWORD: 'Секрет-2026', SESSION_SECRET: 'x'.repeat(4
 assert.equal(await S.checkPassword('Секрет-2026', env), true);
 assert.equal(await S.checkPassword('секрет-2026', env), false);
 assert.equal(await S.checkPassword('', env), false);
-assert.equal(await S.checkPassword('x', { }), false);
 const t = await S.createToken(env);
 assert.equal(await S.verifyToken(t, env), true);
 assert.equal(await S.verifyToken(t, { ...env, COURSE_PASSWORD: 'новый' }), false, 'смена пароля завершает сессии');
@@ -40,3 +39,28 @@ assert.equal(forged.status, 401, 'поддельная cookie не пускае�
 const ok = await gate(new Request('https://site.test/content/lessons/02-cargo.js', { headers: { cookie: cookie.split(';')[0] } }), ctxNext);
 assert.equal(ok.status, 200); assert.equal(await ok.text(), 'SECRET CONTENT'); assert.match(ok.headers.get('cache-control'), /no-store/);
 console.log('✓ Edge-защита: без входа материалы недоступны, с верной сессией — доступны');
+
+// Встроенный пароль (переменные Netlify не заданы). Сам пароль в тестах не хранится:
+// для проверки успешного входа передайте его при запуске: CN_TEST_PASSWORD=... npm run test:auth
+const none = {};
+assert.equal(await S.loginToken('wrong-password', none), null);
+assert.equal(await S.verifyToken('k1.' + 'A'.repeat(43), none), false, 'подделка не проходит');
+assert.equal(await S.verifyToken(t, none), false);
+delete process.env.COURSE_PASSWORD; delete process.env.SESSION_SECRET;
+globalThis.Netlify = { env: { get: () => undefined } };
+assert.equal((await login(req('wrong'))).status, 401);
+assert.equal((await gate(new Request('https://site.test/content/lessons/01-wechat.js'), ctxNext)).status, 401);
+const real = process.env.CN_TEST_PASSWORD;
+if (real) {
+  const bt = await S.loginToken(real, none);
+  assert.ok(bt && bt.startsWith('k1.'), 'встроенный пароль принимается');
+  assert.equal(await S.loginToken(real.toLowerCase(), none), null, 'регистр важен');
+  assert.equal(await S.verifyToken(bt, env), false, 'при заданной COURSE_PASSWORD встроенный вход не действует');
+  const r1 = await login(req(real)); assert.equal(r1.status, 200);
+  const c1 = r1.headers.get('set-cookie').split(';')[0];
+  assert.equal((await gate(new Request('https://site.test/content/lessons/01-wechat.js', { headers: { cookie: c1 } }), ctxNext)).status, 200);
+  const fs = await import('node:fs');
+  const src = ['netlify/lib/session.mjs', 'netlify/functions/login.mjs', 'netlify/edge-functions/auth-gate.js'].map((f) => fs.readFileSync(f, 'utf8')).join('');
+  assert.ok(!src.includes(real), 'пароль не хранится в коде');
+  console.log('✓ Встроенный пароль: вход работает без настройки Netlify, пароля в коде нет');
+} else console.log('· Встроенный пароль: неверные пароли и подделки отклоняются (для проверки верного задайте CN_TEST_PASSWORD)');

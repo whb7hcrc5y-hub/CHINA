@@ -11,6 +11,7 @@
     "memos:pdf": "node scripts/build-memos.mjs",
     "check": "node scripts/check.mjs",
     "test:auth": "node scripts/test-auth.mjs",
+    "password": "node scripts/set-password.mjs",
     "serve": "node scripts/serve.mjs"
   },
   "devDependencies": {
