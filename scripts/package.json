@@ -1,0 +1,13 @@
+{
+  "name": "cn-logistics-tools",
+  "private": true,
+  "type": "module",
+  "description": "Инструменты для подготовки материалов (не нужны на Netlify). Установка: npm run tools:install",
+  "devDependencies": {
+    "d3-geo": "^3.1.1",
+    "playwright": "*",
+    "sharp": "^0.33.5",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}

@@ -1,0 +1,188 @@
+// Админ-панель. Все данные и действия — через серверный API /api/admin/*
+// (доступ только с cookie администратора). Здесь нет ни паролей, ни ключей.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const date = (t) => (t ? new Date(t).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—');
+  const dt = (t) => (t ? new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+  const L = { new: 'Не активирован', active: 'Активирован', expired: 'Истёк', unused_expired: 'Не активирован · срок истёк', blocked: 'Заблокирован', revoked: 'Отозван' };
+  const UL = { active: 'Активен', expired: 'Срок истёк', blocked: 'Заблокирован', revoked: 'Отозван' };
+  const badge = (s, map = L) => `<span class="badge b-${esc(s)}">${esc(map[s] || s)}</span>`;
+  let data = { codes: [], users: [] }, view = 'codes';
+
+  const api = async (url, body) => {
+    const res = await fetch(url, body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin' });
+    let d = {}; try { d = await res.json(); } catch {}
+    if (res.status === 401 && url !== '/api/admin/login') showLogin();
+    return { res, d };
+  };
+  const showLogin = () => { $('#appView').hidden = true; $('#loginView').hidden = false; };
+  const showApp = () => { $('#loginView').hidden = true; $('#appView').hidden = false; };
+
+  /* ───── Вход ───── */
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = e.target.querySelector('.msg'); msg.textContent = '';
+    const { res, d } = await api('/api/admin/login', { password: e.target.password.value });
+    if (res.ok && d.ok) { e.target.reset(); showApp(); load(); } else msg.textContent = d.message || 'Ошибка входа.';
+  });
+  $('#logout').addEventListener('click', async () => { await api('/api/admin/logout', {}); showLogin(); });
+  $('#reload').addEventListener('click', () => load());
+
+  /* ───── Данные ───── */
+  async function load() {
+    const { res, d } = await api('/api/admin/data');
+    if (!res.ok) { if (res.status !== 401) $('#list').innerHTML = `<div class="empty">${esc(d.message || 'Ошибка загрузки')}</div>`; return; }
+    data = d; renderStats(); render();
+  }
+  function renderStats() {
+    const c = data.codes, u = data.users;
+    const n = (f) => c.filter(f).length;
+    $('#stats').innerHTML = [
+      [c.length, 'кодов создано'], [n((x) => x.state === 'new'), 'ждут активации'],
+      [u.filter((x) => x.state === 'active').length, 'активных учеников'], [u.filter((x) => x.state === 'expired').length, 'с истёкшим доступом'],
+      [u.filter((x) => x.state === 'blocked' || x.state === 'revoked').length, 'заблокировано / отозвано'],
+    ].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
+  }
+  const match = (q, ...f) => !q || f.some((x) => String(x || '').toLowerCase().includes(q));
+
+  function render() {
+    const q = $('#q').value.trim().toLowerCase().replace(/^cn-?/, '');
+    const st = $('#filter').value;
+    const list = $('#list');
+    if (view === 'codes') {
+      const rows = data.codes.filter((c) => (!st || c.state === st) && match(q, c.code, c.code.replace(/-/g, ''), c.buyer, c.contact, c.note, c.user?.name, c.user?.email));
+      list.innerHTML = rows.length ? rows.map((c) => `<div class="row">
+        <div><div class="top-line"><code>${esc(c.code)}</code>${badge(c.state)}</div>
+          <div class="meta">
+            <span><i>Покупатель:</i> ${esc(c.buyer || '—')}${c.contact ? ' · ' + esc(c.contact) : ''}</span>
+            <span><i>Срок:</i> ${c.days ? c.days + ' дн.' : 'бессрочно'}</span>
+            <span><i>Создан:</i> ${date(c.createdAt)}</span>
+            ${c.activateBy && c.status === 'new' ? `<span><i>Активировать до:</i> ${date(c.activateBy)}</span>` : ''}
+            ${c.user ? `<span><i>Аккаунт:</i> ${esc(c.user.name)} · ${esc(c.user.email)}</span><span><i>Активирован:</i> ${dt(c.usedAt)}</span>` : ''}
+            ${c.forUser ? `<span><i>Для аккаунта:</i> ${esc(c.forUser.email)}</span>` : ''}
+            ${c.note ? `<span><i>Заметка:</i> ${esc(c.note)}</span>` : ''}
+          </div></div>
+        <div class="acts">
+          <button class="btn btn-ghost btn-sm" data-copy="${esc(c.code)}">Копировать</button>
+          ${c.status === 'new' ? `<button class="btn btn-ghost btn-sm" data-revoke-code="${esc(c.code)}">Отозвать</button>` : ''}
+          ${c.status !== 'used' ? `<button class="btn btn-ghost btn-sm" data-delete-code="${esc(c.code)}">Удалить</button>` : ''}
+          ${c.user ? `<button class="btn btn-ghost btn-sm" data-user="${esc(c.user.id)}">Пользователь</button>` : ''}
+        </div></div>`).join('') : '<div class="empty">Ничего не найдено</div>';
+    } else {
+      const rows = data.users.filter((u) => (!st || u.state === st) && match(q, u.name, u.email, u.buyer, u.contact, u.note, ...u.codes, ...u.codes.map((c) => c.replace(/-/g, ''))));
+      list.innerHTML = rows.length ? rows.map((u) => `<div class="row">
+        <div><div class="top-line"><b>${esc(u.name)}</b>${badge(u.state, UL)}</div>
+          <div class="meta">
+            <span><i>Email:</i> ${esc(u.email)}</span>
+            <span><i>Доступ до:</i> ${u.accessUntil ? date(u.accessUntil) : 'бессрочно'}</span>
+            <span><i>Регистрация:</i> ${date(u.createdAt)}</span>
+            <span><i>Последний вход:</i> ${dt(u.lastLoginAt)}</span>
+            <span><i>Коды:</i> ${u.codes.map(esc).join(', ')}</span>
+            ${u.contact ? `<span><i>Контакт:</i> ${esc(u.contact)}</span>` : ''}
+            ${u.note ? `<span><i>Заметка:</i> ${esc(u.note)}</span>` : ''}
+          </div></div>
+        <div class="acts"><button class="btn btn-gold btn-sm" data-user="${esc(u.id)}">Управлять</button></div></div>`).join('') : '<div class="empty">Ничего не найдено</div>';
+    }
+  }
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    view = b.dataset.view;
+    document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    render();
+  }));
+  $('#q').addEventListener('input', render);
+  $('#filter').addEventListener('change', render);
+
+  /* ───── Создание кодов ───── */
+  $('#daysSel').addEventListener('change', (e) => { $('#customDays').hidden = e.target.value !== 'custom'; });
+  $('#createForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const msg = e.target.querySelector('.msg'); msg.textContent = '';
+    if (f.days === 'custom') f.days = f.customDays;
+    const { res, d } = await api('/api/admin/codes', f);
+    if (!res.ok) { msg.textContent = d.message || 'Ошибка'; return; }
+    clearForUser(); e.target.buyer.value = ''; e.target.contact.value = ''; e.target.note.value = '';
+    dialog(`<h2>Код${d.codes.length > 1 ? 'ы' : ''} создан${d.codes.length > 1 ? 'ы' : ''}</h2>
+      <p class="muted">Передайте код покупателю. Активация: страница входа → «Активировать код». Код можно использовать только один раз.</p>
+      <div class="codes">${d.codes.map((c) => `<div><code>${esc(c.code)}</code><button class="btn btn-ghost btn-sm" data-copy="${esc(c.code)}">Копировать</button></div>`).join('')}</div>
+      <p class="muted">Срок доступа: ${d.codes[0].days ? d.codes[0].days + ' дн. с момента активации' : 'бессрочно'}${d.codes[0].activateBy ? ` · активировать до ${date(d.codes[0].activateBy)}` : ''}.</p>`);
+    load();
+  });
+  const clearForUser = () => { $('#createForm').forUserId.value = ''; $('#forUser').hidden = true; };
+  function prefillForUser(u) {
+    const f = $('#createForm');
+    f.forUserId.value = u.id; f.buyer.value = u.name; f.contact.value = u.contact || u.email;
+    $('#forUser').hidden = false;
+    $('#forUser').innerHTML = `<span>Код продления для аккаунта <b>${esc(u.email)}</b> — активировать его сможет только этот пользователь.</span><button type="button" class="btn btn-ghost btn-sm" id="cancelFor">Отменить</button>`;
+    $('#cancelFor').addEventListener('click', clearForUser);
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ───── Действия ───── */
+  const act = async (body, okText) => {
+    const { res, d } = await api('/api/admin/action', body);
+    if (!res.ok) { alert(d.message || 'Ошибка'); return null; }
+    await load(); if (okText) toastIn(okText);
+    return d;
+  };
+  const toastIn = (t) => { const p = $('#dlgBody .result'); if (p) p.textContent = t; };
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.copy) { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Скопировано'; setTimeout(() => (b.textContent = 'Копировать'), 1500); } catch { prompt('Скопируйте код:', b.dataset.copy); } }
+    if (b.dataset.revokeCode && confirm(`Отозвать код ${b.dataset.revokeCode}? Его нельзя будет активировать.`)) act({ action: 'revoke-code', code: b.dataset.revokeCode });
+    if (b.dataset.deleteCode && confirm(`Удалить код ${b.dataset.deleteCode} из списка?`)) act({ action: 'delete-code', code: b.dataset.deleteCode });
+    if (b.dataset.user) userDialog(b.dataset.user);
+    if (b.id === 'dlgClose') $('#dlg').close();
+  });
+
+  function dialog(html) {
+    $('#dlgBody').innerHTML = html + '<div class="dlg-close"><button class="btn btn-ghost btn-sm" id="dlgClose" type="button">Закрыть</button></div>';
+    if (!$('#dlg').open) $('#dlg').showModal();
+  }
+
+  function userDialog(id) {
+    const u = data.users.find((x) => x.id === id); if (!u) return;
+    dialog(`<p class="eyebrow">Пользователь</p><h2>${esc(u.name)}</h2>
+      <p>${badge(u.state, UL)} <span class="muted">${esc(u.email)}</span></p>
+      <div class="kv"><div><small>Доступ до</small><b>${u.accessUntil ? date(u.accessUntil) : 'Бессрочно'}</b></div><div><small>Последний вход</small><b>${dt(u.lastLoginAt)}</b></div>
+      <div><small>Регистрация</small><b>${date(u.createdAt)}</b></div><div><small>Коды</small><b>${u.codes.map(esc).join(', ')}</b></div></div>
+      <p class="result msg ok" aria-live="polite"></p>
+      <div class="sec"><h3>Продлить доступ</h3><div class="grid">
+        <button class="btn btn-ghost btn-sm" data-a="extend" data-days="30">+30 дней</button><button class="btn btn-ghost btn-sm" data-a="extend" data-days="90">+90 дней</button>
+        <button class="btn btn-ghost btn-sm" data-a="extend" data-days="180">+180 дней</button><button class="btn btn-ghost btn-sm" data-a="extend" data-days="365">+1 год</button></div>
+        <div class="inline"><input type="date" id="untilDate" aria-label="Доступ до даты"><button class="btn btn-ghost btn-sm" data-a="set-until">Установить дату</button><button class="btn btn-ghost btn-sm" data-a="unlimited">Бессрочно</button></div></div>
+      <div class="sec"><h3>Ограничение доступа</h3><div class="grid">
+        ${u.status === 'blocked' ? '<button class="btn btn-ghost btn-sm" data-a="unblock">Разблокировать</button>' : '<button class="btn btn-ghost btn-sm" data-a="block">Заблокировать</button>'}
+        ${u.status === 'revoked' ? '<button class="btn btn-ghost btn-sm" data-a="restore">Восстановить доступ</button>' : '<button class="btn btn-danger btn-sm" data-a="revoke">Отозвать доступ</button>'}
+        <button class="btn btn-ghost btn-sm" data-a="logout-all">Выйти на всех устройствах</button>
+        <button class="btn btn-ghost btn-sm" data-a="newcode">Новый код для покупателя</button></div></div>
+      <div class="sec"><h3>Восстановление доступа</h3><p class="muted">Выдайте одноразовый код (24 часа) после проверки личности покупателя. С ним ученик задаст новый пароль на странице входа → «Забыли пароль».</p>
+        <button class="btn btn-ghost btn-sm" data-a="recovery">Создать код восстановления</button><div id="recOut"></div></div>
+      <div class="sec"><h3>Заметка</h3><div class="inline"><input id="noteIn" maxlength="300" value="${esc(u.note)}"><button class="btn btn-ghost btn-sm" data-a="note">Сохранить</button></div></div>`);
+    $('#dlgBody').onclick = async (e) => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const a = b.dataset.a;
+      if (a === 'extend') return act({ action: 'extend', userId: id, days: +b.dataset.days }, `Продлено на ${b.dataset.days} дн.`).then(() => userDialog(id));
+      if (a === 'set-until') { const v = $('#untilDate').value; if (!v) return alert('Выберите дату'); return act({ action: 'set-until', userId: id, until: v + 'T23:59:59' }).then(() => userDialog(id)); }
+      if (a === 'unlimited') { if (confirm('Сделать доступ бессрочным?')) return act({ action: 'set-until', userId: id, until: 0 }).then(() => userDialog(id)); return; }
+      if (a === 'block' && !confirm('Заблокировать пользователя? Он сразу потеряет доступ (не позднее 15 минут на открытых страницах).')) return;
+      if (a === 'revoke' && !confirm('Полностью отозвать доступ? Пользователь не сможет войти, пока вы не восстановите доступ.')) return;
+      if (a === 'newcode') { $('#dlg').close(); return prefillForUser(u); }
+      if (a === 'note') return act({ action: 'note', userId: id, note: $('#noteIn').value }, 'Заметка сохранена');
+      if (a === 'recovery') {
+        const d = await act({ action: 'recovery', userId: id });
+        if (d) { userDialog(id); $('#recOut').innerHTML = `<div class="codes"><div><code>${esc(d.recoveryCode)}</code><button class="btn btn-ghost btn-sm" data-copy="${esc(d.recoveryCode)}">Копировать</button></div></div><p class="muted">Действует до ${dt(d.expires)}. Показывается один раз.</p>`; }
+        return;
+      }
+      await act({ action: a, userId: id });
+      userDialog(id);
+    };
+  }
+
+  api('/api/admin/me').then(({ res, d }) => {
+    if (res.ok) { showApp(); load(); }
+    else { showLogin(); if (res.status === 503) $('#loginForm .msg').textContent = d.message; }
+  });
+})();

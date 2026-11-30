@@ -59,6 +59,12 @@ const R = {
     </div>
     <p class="calc-note">Делитель и способ расчёта (по весу, объёму или плотности) устанавливает перевозчик — уточните их у своего карго. Расчёт не включает упаковку, страховку и дополнительные сборы.</p></div>`,
   route: () => '<div class="route" data-route></div>',
+  services: () => {
+    const s = CONFIG.services || {};
+    const self = s.selfBuyout?.text ? `<aside class="callout important"><span class="ci">${icon('user')}</span><div><b class="ct">${esc(s.selfBuyout.title)}</b>${fmt(s.selfBuyout.text)}</div></aside>` : '';
+    const pod = s.podSebya?.text ? `<aside class="callout tip"><span class="ci">${icon('box')}</span><div><b class="ct">${esc(s.podSebya.title)}</b>${fmt(s.podSebya.text)}</div></aside>` : '';
+    return self + pod;
+  },
   waybill: (b, L) => {
     const W = L.waybill;
     const groups = [...new Set(W.fields.map((f) => f.group))];
@@ -72,6 +78,7 @@ const R = {
   video: () => {
     const v = CONFIG.authorVideo;
     if (!v) return `<div class="video"><div class="video-ph"><div><span class="vp-ico">${icon('video')}</span><b>Видеообращение автора</b><small>Здесь появится видео с личными рекомендациями автора курса. Чтобы добавить его, укажите ссылку в content/config.js → authorVideo.</small></div></div></div>`;
+    if (v.type === 'bunny') return `<div class="video" data-bunny="${esc(v.videoId)}"><div class="video-ph"><div><b>Видеообращение автора</b><small>Защищённое видео: ссылка выдаётся сервером только вошедшим ученикам</small></div></div><button class="video-play" type="button" aria-label="Смотреть видео"><span>${icon('play')}</span></button></div>`;
     if (v.type === 'file') return `<div class="video"><video controls playsinline preload="metadata" src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''}></video></div>`;
     return `<div class="video" data-embed="${esc(v.type)}" data-id="${esc(v.id)}"><div class="video-ph"><div><b>Видеообращение автора</b><small>Нажмите, чтобы загрузить видео</small></div></div><button class="video-play" type="button" aria-label="Смотреть видео"><span>${icon('play')}</span></button></div>`;
   },
@@ -135,6 +142,18 @@ function mountWaybill(el, L) {
   show(0, false);
 }
 
+function mountBunny(el) {
+  el.querySelector('.video-play').addEventListener('click', async () => {
+    el.querySelector('.video-ph small').textContent = 'Загрузка…';
+    try {
+      const r = await fetch('/api/video?id=' + encodeURIComponent(el.dataset.bunny), { credentials: 'same-origin' });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.message || 'Видео недоступно');
+      el.innerHTML = `<iframe src="${esc(d.url)}" title="Видео автора" loading="lazy" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+    } catch (e) { el.querySelector('.video-ph small').textContent = e.message || 'Видео недоступно'; }
+  });
+}
+
 function mountVideo(el) {
   const btn = el.querySelector('.video-play');
   if (!btn) return;
@@ -170,6 +189,7 @@ export function mountBlocks(root, L, lessons) {
   root.querySelectorAll('[data-calc]').forEach(mountCalc);
   root.querySelectorAll('[data-waybill]').forEach((el) => mountWaybill(el, L));
   root.querySelectorAll('[data-embed]').forEach(mountVideo);
+  root.querySelectorAll('[data-bunny]').forEach(mountBunny);
   root.querySelectorAll('[data-finish]').forEach((el) => cleanups.push(mountFinish(el, lessons)));
   root.querySelectorAll('[data-route]').forEach((el) => cleanups.push(mountRoute(el, L.route)));
   return () => cleanups.forEach((fn) => fn && fn());

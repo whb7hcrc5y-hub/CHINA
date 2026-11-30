@@ -1,5 +1,6 @@
-node_modules/
+node_modules
 .netlify/
 .env
 .DS_Store
 *.zip
+.data/

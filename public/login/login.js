@@ -1,53 +1,53 @@
 (() => {
-  const form = document.getElementById('form');
-  const pw = document.getElementById('pw');
-  const msg = document.getElementById('msg');
-  const btn = document.getElementById('submit');
-  const card = document.getElementById('card');
-  const eye = document.getElementById('eye');
+  const $ = (s, r = document) => r.querySelector(s);
+  const card = $('#card');
   const params = new URLSearchParams(location.search);
   const next = params.get('next') || '/';
+  const forms = ['f-login', 'f-reg', 'f-rec'].map((id) => document.getElementById(id));
+  const tabs = { 't-login': 'f-login', 't-reg': 'f-reg' };
 
-  eye.addEventListener('click', () => {
-    const show = pw.type === 'password';
-    pw.type = show ? 'text' : 'password';
-    eye.setAttribute('aria-pressed', String(show));
-    eye.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
-    pw.focus();
-  });
-
-  const fail = (text) => {
-    msg.textContent = text;
-    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
-    pw.select();
+  const show = (fid) => {
+    forms.forEach((f) => (f.hidden = f.id !== fid));
+    Object.entries(tabs).forEach(([t, f]) => document.getElementById(t).setAttribute('aria-selected', String(f === fid)));
+    const first = document.getElementById(fid).querySelector('input'); if (first && matchMedia('(hover:hover)').matches) first.focus();
   };
+  Object.keys(tabs).forEach((t) => document.getElementById(t).addEventListener('click', () => show(tabs[t])));
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-tab]'); if (a) show(tabs[a.dataset.tab]);
+    const b = e.target.closest('[data-show]'); if (b) show(b.dataset.show);
+    const eye = e.target.closest('.eye');
+    if (eye) { const i = eye.parentElement.querySelector('input'); const s = i.type === 'password'; i.type = s ? 'text' : 'password'; eye.setAttribute('aria-pressed', String(s)); }
+  });
+  if (params.get('tab') === 'code' || params.get('code')) show('f-reg');
+  if (params.get('code')) $('#f-reg [name=code]').value = params.get('code');
+  const reasons = { blocked: 'Доступ к аккаунту заблокирован администратором. Обратитесь к куратору курса.', revoked: 'Доступ к курсу отозван. Обратитесь к администратору.', logout: 'Вы вышли из аккаунта.' };
+  if (reasons[params.get('reason')]) { const r = $('#reason'); r.textContent = reasons[params.get('reason')]; r.hidden = false; if (params.get('reason') === 'logout') r.className = 'note okb'; }
 
-  form.addEventListener('submit', async (e) => {
+  // Код: автоформат XXXX-XXXX-XXXX
+  document.querySelectorAll('input.code').forEach((inp) => inp.addEventListener('input', () => {
+    const raw = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    inp.value = raw.replace(/(.{4})(?=.)/g, '$1-');
+  }));
+
+  forms.forEach((form) => form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const msg = form.querySelector('.msg'), btn = form.querySelector('[type=submit]');
     msg.textContent = '';
-    if (!pw.value) return fail('Введите пароль.');
-    btn.disabled = true; btn.classList.add('loading');
+    const data = Object.fromEntries(new FormData(form));
+    for (const [k, v] of Object.entries(data)) if (!String(v).trim()) { msg.textContent = 'Заполните все поля.'; form.querySelector(`[name=${k}]`).focus(); return; }
+    if (data.password && data.password.length < 8 && form.id !== 'f-login') { msg.textContent = 'Пароль должен быть не короче 8 символов.'; return; }
+    btn.disabled = true;
     try {
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ password: pw.value, next }),
-      });
-      let data = {};
-      try { data = await res.json(); } catch {}
-      if (res.ok && data.ok) {
-        card.classList.add('ok');
-        setTimeout(() => location.replace(data.next || '/'), 380);
+      const res = await fetch(form.dataset.api, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, next }) });
+      let out = {}; try { out = await res.json(); } catch {}
+      if (res.ok && out.ok) {
+        const st = out.user?.state;
+        location.replace(st && st !== 'active' ? '/account/' : (out.next || next || '/'));
         return;
       }
-      fail(data.message || (res.status === 404
-        ? 'Сервер авторизации недоступен. Сайт должен быть запущен на Netlify.'
-        : 'Не удалось войти. Попробуйте ещё раз.'));
-    } catch {
-      fail('Нет связи с сервером. Проверьте интернет и повторите попытку.');
-    } finally {
-      btn.disabled = false; btn.classList.remove('loading');
-    }
-  });
+      msg.textContent = out.message || (res.status === 404 ? 'Сервер недоступен. Сайт должен работать на Netlify.' : 'Не удалось выполнить запрос. Попробуйте ещё раз.');
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+    } catch { msg.textContent = 'Нет связи с сервером. Проверьте интернет.'; }
+    finally { btn.disabled = false; }
+  }));
 })();

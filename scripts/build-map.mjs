@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as d3 from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
-const topo = JSON.parse(readFileSync(new URL('../node_modules/world-atlas/countries-110m.json', import.meta.url)));
+const topo = JSON.parse(readFileSync(new URL('./node_modules/world-atlas/countries-110m.json', import.meta.url)));
 const countries = feature(topo, topo.objects.countries);
 const W = 1000, H = 620;
 const box = { type: 'MultiPoint', coordinates: [[20, 22], [124, 22], [20, 58], [124, 58], [72, 62], [72, 20]] };

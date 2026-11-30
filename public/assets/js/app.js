@@ -411,11 +411,75 @@ const toTop = $('#toTop');
 addEventListener('scroll', () => toTop.classList.toggle('show', scrollY > 700), { passive: true });
 toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }));
 
+/* ───────── Аккаунт и сессия ─────────
+   Серверная проверка: /api/me сверяет в базе статус и срок доступа и выдаёт
+   свежий короткий токен. Вызывается при открытии и каждые 5 минут. */
+let ME = null, meAt = 0;
+async function checkSession() {
+  meAt = Date.now();
+  try {
+    const res = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' });
+    if (res.status === 404) return; // локальный предпросмотр без сервера
+    const d = await res.json().catch(() => ({}));
+    if (res.status === 401) { location.replace('/login/?next=' + encodeURIComponent(location.pathname + location.hash)); return; }
+    if (res.status === 403) { location.replace('/login/?reason=' + (d.error || 'blocked')); return; }
+    if (!d.ok) return;
+    ME = d.user; renderProfile();
+    if (ME.state === 'expired') location.replace('/account/?expired=1');
+  } catch { /* нет сети — попробуем позже */ }
+}
+setInterval(checkSession, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - meAt > 4 * 60 * 1000) checkSession(); });
+
+/* ───────── Настройки: профиль, тема, музыка ───────── */
+const THEMES = [
+  { id: 'midnight', name: 'Midnight Gold', sub: 'синий · золото', c: ['#070a12', '#c9a96a', '#f2eee6', '#13254a'] },
+  { id: 'ivory', name: 'Ivory', sub: 'крем · шампань', c: ['#f6f1e7', '#b08a45', '#211b12', '#e6dac4'] },
+  { id: 'burgundy', name: 'Burgundy', sub: 'бордо · золото', c: ['#0d0507', '#cfa767', '#f6ece6', '#5c1424'] },
+  { id: 'graphite', name: 'Graphite', sub: 'графит · серебро', c: ['#0e0f11', '#c9ced6', '#f3f4f6', '#2a2c30'] },
+];
+const settings = $('#settings');
+const curTheme = () => document.documentElement.getAttribute('data-theme') || 'midnight';
+function setTheme(id) {
+  document.documentElement.setAttribute('data-theme', id);
+  try { localStorage.setItem('cn-theme', id); } catch {}
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = THEMES.find((t) => t.id === id).c[0];
+  renderThemes();
+}
+function renderThemes() {
+  $('#themes').innerHTML = THEMES.map((t) => `<button type="button" class="theme-card" role="radio" aria-checked="${curTheme() === t.id}" data-theme-id="${t.id}">
+    <span class="pv" style="background:${t.c[0]}"><i style="background:${t.c[2]}"></i><i style="background:${t.c[2]}"></i><em style="background:${t.c[1]}"></em><u style="background:${t.c[3]}"></u></span>
+    <b>${t.name}</b><small>${t.sub}</small></button>`).join('');
+}
+$('#themes').addEventListener('click', (e) => { const b = e.target.closest('[data-theme-id]'); if (b) setTheme(b.dataset.themeId); });
+function renderProfile() {
+  const el = $('#profile');
+  if (!ME) { el.innerHTML = '<span class="muted">Локальный предпросмотр: вход не выполнен.</span>'; return; }
+  const until = ME.accessUntil ? new Date(ME.accessUntil).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : 'бессрочно';
+  el.innerHTML = `<b>${esc(ME.name)}</b><small>${esc(ME.email)}</small><span class="badge ${ME.state === 'active' ? 'done' : 'progress'}">Доступ ${ME.state === 'active' ? 'активен' : 'истёк'} · до ${esc(until)}</span>`;
+}
+let lastFocusSet = null;
+function openSettings() { closeDrawer(); lastFocusSet = document.activeElement; renderThemes(); renderProfile(); settings.hidden = false; document.body.style.overflow = 'hidden'; settings.querySelector('.drawer-head [data-close]').focus(); }
+function closeSettings() { if (settings.hidden) return; settings.hidden = true; document.body.style.overflow = ''; lastFocusSet?.focus?.({ preventScroll: true }); }
+['settingsBtnTop', 'settingsBtnBottom'].forEach((id) => document.getElementById(id)?.addEventListener('click', openSettings));
+document.addEventListener('click', (e) => { if (e.target.closest('[data-open-settings]')) openSettings(); });
+settings.addEventListener('click', (e) => { if (e.target.closest('[data-close]') || e.target.closest('a')) closeSettings(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSettings(); });
+$('#logoutBtn').addEventListener('click', async () => {
+  try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch {}
+  location.replace('/login/?reason=logout');
+});
+
 /* ───────── Init ───────── */
 if (reduceMotion()) document.documentElement.classList.add('reduce-motion');
 updateProgress();
 route();
-initMusic({ toast, toastBusy: () => !toastEl.hidden });
+checkSession();
+const music = initMusic({ toast, toastBusy: () => !toastEl.hidden });
+const musicSw = $('#musicEnabled');
+music.onChange(({ disabled }) => { musicSw.checked = !disabled; });
+musicSw.addEventListener('change', () => (musicSw.checked ? music.play() : music.disable()));
+$('#openMusic').addEventListener('click', () => { closeSettings(); music.open(); });
 // Продолжить с последнего места (только при открытии главной без конкретного адреса)
 if (!location.hash && store.get().last && store.get().last.at > Date.now() - 1000 * 60 * 60 * 24 * 60) {
   const l = store.get().last; const L = byN(l.n);

@@ -1,0 +1,148 @@
+// Единый серверный API платформы: /api/*
+// Все проверки кодов, паролей, сроков и прав выполняются здесь, на сервере.
+import * as A from '../lib/access.mjs';
+import { C, ACCESS_TTL, SESSION_TTL, ADMIN_TTL, signAccess, signAdmin, verifyAdmin, readCookie, cookie, safeNext, getEnv, secret } from '../lib/tokens.mjs';
+import { sha256hex } from '../lib/crypto.mjs';
+
+const json = (status, body, cookies = []) => {
+  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  cookies.forEach((c) => h.append('Set-Cookie', c));
+  return new Response(JSON.stringify(body), { status, headers: h });
+};
+const redirect = (to, cookies = []) => {
+  const h = new Headers({ Location: to, 'Cache-Control': 'no-store' });
+  cookies.forEach((c) => h.append('Set-Cookie', c));
+  return new Response(null, { status: 302, headers: h });
+};
+
+export default async function handler(req, context) {
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
+  const secure = url.protocol === 'https:';
+  const ck = (n, v, age, o = {}) => cookie(n, v, age, { secure, ...o });
+  const clearAll = [ck(C.access, '', 0), ck(C.session, '', 0, { path: '/api' })];
+  const ip = context?.ip || req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for') || 'local';
+  const ua = req.headers.get('user-agent') || '';
+
+  if (!secret()) return json(503, { ok: false, error: 'not_configured', message: 'Платформа ещё не настроена: администратор должен задать SESSION_SECRET в Netlify.' });
+
+  try {
+    // ── Защита от CSRF: изменяющие запросы — только JSON и только с нашего сайта
+    let body = {};
+    if (req.method === 'POST') {
+      const origin = req.headers.get('origin');
+      if (origin && new URL(origin).host !== url.host) return json(403, { ok: false, error: 'origin' });
+      if (!(req.headers.get('content-type') || '').includes('application/json')) return json(415, { ok: false, error: 'json_required' });
+      const text = await req.text();
+      if (text.length > 20000) return json(413, { ok: false });
+      try { body = JSON.parse(text || '{}'); } catch { return json(400, { ok: false, error: 'bad_json' }); }
+    }
+    const P = (m, p) => req.method === m && path === p;
+    const sessionTok = readCookie(req.headers.get('cookie'), C.session);
+    const issue = async (u, session) => {
+      const out = [];
+      if (session) out.push(ck(C.session, session, SESSION_TTL, { path: '/api' }));
+      if (A.userState(u) === 'active') out.push(ck(C.access, await signAccess(u), ACCESS_TTL));
+      else out.push(ck(C.access, '', 0));
+      return out;
+    };
+
+    /* ───── Ученик ───── */
+    if (P('POST', 'register')) {
+      await A.rateLimit('register', ip, 10, 3600);
+      const { user, session } = await A.register(body, ua);
+      return json(200, { ok: true, user: A.publicUser(user), next: safeNext(body.next) }, await issue(user, session));
+    }
+    if (P('POST', 'login')) {
+      const em = String(body.email || '').toLowerCase();
+      await A.rateCheck('login-ip', ip, 30, 900);
+      await A.rateCheck('login-email', em, 8, 900);
+      let r;
+      try { r = await A.login(body, ua); }
+      catch (e) { if (e.code === 'invalid') { await A.rateHit('login-ip', ip, 900); await A.rateHit('login-email', em, 900); } throw e; }
+      const { user, session } = r;
+      return json(200, { ok: true, user: A.publicUser(user), next: safeNext(body.next) }, await issue(user, session));
+    }
+    if (P('POST', 'recover')) {
+      await A.rateCheck('recover', ip, 10, 3600);
+      let r;
+      try { r = await A.recover(body, ua); } catch (e) { await A.rateHit('recover', ip, 3600); throw e; }
+      const { user, session } = r;
+      return json(200, { ok: true, user: A.publicUser(user) }, await issue(user, session));
+    }
+    if (P('POST', 'logout')) {
+      await A.destroySession(sessionTok);
+      return json(200, { ok: true }, clearAll);
+    }
+    if (P('GET', 'refresh')) {
+      const next = safeNext(url.searchParams.get('next'));
+      const u = await A.sessionUser(sessionTok);
+      if (!u) return redirect(`/login/?next=${encodeURIComponent(next)}`, clearAll);
+      const st = A.userState(u);
+      if (st === 'active') return redirect(next, await issue(u));
+      if (st === 'expired') return redirect('/account/?expired=1', [ck(C.access, '', 0)]);
+      return redirect(`/login/?reason=${st}`, clearAll);
+    }
+
+    // Дальше — только для вошедших
+    if (['me', 'redeem', 'password', 'video'].includes(path)) {
+      const u = await A.sessionUser(sessionTok);
+      if (!u) return json(401, { ok: false, error: 'auth', message: 'Войдите в аккаунт.' }, clearAll);
+      const st = A.userState(u);
+      if (st === 'blocked' || st === 'revoked') { await A.destroySession(sessionTok); return json(403, { ok: false, error: st, message: st === 'blocked' ? 'Доступ заблокирован администратором.' : 'Доступ к курсу отозван.' }, clearAll); }
+      if (P('GET', 'me')) return json(200, { ok: true, user: A.publicUser(u), chat: getEnv('COURSE_CHAT_URL') || '' }, await issue(u));
+      if (P('POST', 'redeem')) {
+        await A.rateCheck('redeem', u.id, 10, 3600);
+        let fresh;
+        try { fresh = await A.redeem(u, body.code); } catch (e) { await A.rateHit('redeem', u.id, 3600); throw e; }
+        return json(200, { ok: true, user: A.publicUser(fresh) }, await issue(fresh));
+      }
+      if (P('POST', 'password')) {
+        await A.rateLimit('password', u.id, 10, 3600);
+        const fresh = await A.changePassword(u, body.current, body.next);
+        const session = await A.createSession(fresh, ua); // остальные устройства выходят
+        return json(200, { ok: true }, await issue(fresh, session));
+      }
+      if (P('GET', 'video')) {
+        if (st !== 'active') return json(402, { ok: false, error: 'expired', message: 'Срок доступа истёк.' });
+        return json(200, await signedVideo(url.searchParams.get('id')));
+      }
+    }
+
+    /* ───── Администратор ───── */
+    if (path.startsWith('admin')) {
+      const adminPw = getEnv('ADMIN_PASSWORD');
+      if (!adminPw || adminPw.length < 12) return json(503, { ok: false, error: 'admin_not_configured', message: 'Задайте ADMIN_PASSWORD (не короче 12 символов) в переменных окружения Netlify.' });
+      if (P('POST', 'admin/login')) {
+        await A.rateCheck('admin-login', ip, 5, 900);
+        await A.rateCheck('admin-login-all', 'all', 30, 3600);
+        if (!(await A.checkAdminPassword(body.password, adminPw))) { await A.rateHit('admin-login', ip, 900); await A.rateHit('admin-login-all', 'all', 3600); await new Promise((r) => setTimeout(r, 600)); return json(401, { ok: false, error: 'invalid', message: 'Неверный пароль администратора.' }); }
+        return json(200, { ok: true }, [ck(C.admin, await signAdmin(), ADMIN_TTL, { path: '/api/admin', sameSite: 'Strict' })]);
+      }
+      const isAdmin = await verifyAdmin(readCookie(req.headers.get('cookie'), C.admin));
+      if (!isAdmin) return json(401, { ok: false, error: 'admin_auth', message: 'Требуется вход администратора.' });
+      if (P('POST', 'admin/logout')) return json(200, { ok: true }, [ck(C.admin, '', 0, { path: '/api/admin', sameSite: 'Strict' })]);
+      if (P('GET', 'admin/me')) return json(200, { ok: true });
+      if (P('GET', 'admin/data')) return json(200, { ok: true, ...(await A.adminData()) });
+      if (P('POST', 'admin/codes')) return json(200, { ok: true, codes: await A.createCodes(body) });
+      if (P('POST', 'admin/action')) return json(200, await A.adminAction(body));
+    }
+    return json(404, { ok: false, error: 'not_found' });
+  } catch (e) {
+    if (e instanceof A.ApiError) return json(e.status, { ok: false, error: e.code, message: e.message });
+    console.error(e);
+    return json(500, { ok: false, error: 'server', message: 'Ошибка сервера. Попробуйте позже.' });
+  }
+}
+
+/** Защищённое видео Bunny Stream: временная подписанная ссылка (token authentication). */
+async function signedVideo(id) {
+  const lib = getEnv('BUNNY_LIBRARY_ID'), key = getEnv('BUNNY_TOKEN_KEY');
+  if (!id || !/^[a-f0-9-]{36}$/i.test(id)) return { ok: false, error: 'bad_id' };
+  if (!lib || !key) return { ok: false, error: 'video_not_configured', message: 'Видеохостинг не настроен (BUNNY_LIBRARY_ID / BUNNY_TOKEN_KEY).' };
+  const expires = Math.floor(Date.now() / 1000) + 3 * 3600;
+  const token = await sha256hex(key + id + expires);
+  return { ok: true, url: `https://iframe.mediadelivery.net/embed/${encodeURIComponent(lib)}/${id}?token=${token}&expires=${expires}&autoplay=false&preload=true` };
+}
+
+export const config = { path: '/api/*' };

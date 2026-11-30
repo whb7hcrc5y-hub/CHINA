@@ -69,7 +69,7 @@ export function mountRoute(root, cfg) {
       <svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="rtTitle">
         <title id="rtTitle">Учебная схема маршрута: Китай — Москва — Беларусь</title>
         <defs>
-          <radialGradient id="sea" cx="60%" cy="40%" r="80%"><stop offset="0" stop-color="#0c1530"/><stop offset="1" stop-color="#050912"/></radialGradient>
+          <radialGradient id="sea" cx="60%" cy="40%" r="80%"><stop offset="0" style="stop-color:var(--map-sea-1)"/><stop offset="1" style="stop-color:var(--map-sea-2)"/></radialGradient>
           <linearGradient id="rtGrad" x1="1" x2="0"><stop offset="0" stop-color="#a32a40"/><stop offset=".5" stop-color="#c9a96a"/><stop offset="1" stop-color="#f6edd6"/></linearGradient>
           <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>

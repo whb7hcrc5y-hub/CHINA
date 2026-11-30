@@ -10,7 +10,9 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/manrope-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/fonts.css">
+<script src="/shared/theme.js"></script>
+<link rel="stylesheet" href="/shared/fonts.css">
+<link rel="stylesheet" href="/shared/themes.css">
 <link rel="stylesheet" href="/assets/css/app.css">
 <link rel="stylesheet" href="/assets/css/memo.css">
 <link rel="modulepreload" href="/assets/js/app.js">
@@ -32,6 +34,7 @@
   <div class="top-actions">
     <a class="icon-btn hide-sm" href="#/search" aria-label="Поиск по курсу" data-tip="Поиск по курсу"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
     <button class="icon-btn hide-sm" type="button" id="musicBtnTop" aria-label="Музыка" data-tip="Фоновая музыка" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+    <button class="icon-btn hide-sm" type="button" id="settingsBtnTop" aria-label="Настройки и профиль" data-tip="Настройки и профиль" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
     <button class="btn-contents" type="button" id="contentsBtn" aria-haspopup="dialog" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Содержание</span></button>
   </div>
 </header>
@@ -45,6 +48,7 @@
   <a href="#/lessons" data-nav="lessons"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></svg><span>Уроки</span></a>
   <a href="#/search" data-nav="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Поиск</span></a>
   <button type="button" id="musicBtnBottom" data-nav="music" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Музыка</span></button>
+  <button type="button" id="settingsBtnBottom" data-nav="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Профиль</span></button>
 </nav>
 
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
@@ -60,7 +64,7 @@
     <div class="drawer-body" id="drawerBody"></div>
     <div class="drawer-foot">
       <a href="#/search" class="link-btn" data-close-nav><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Поиск по материалам</a>
-      <form method="post" action="/api/logout"><button type="submit" class="link-btn"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>Выйти</button></form>
+      <button type="button" class="link-btn" data-open-settings><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Профиль и настройки</button>
     </div>
   </div>
 </div>
@@ -84,6 +88,35 @@
     <button class="icon-btn" type="button" id="musicNext" aria-label="Следующий трек"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
   </div>
   <label class="vol"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><input type="range" id="musicVol" min="0" max="100" value="45" aria-label="Громкость"></label>
+</div>
+
+<div class="drawer settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <div class="drawer-backdrop" data-close></div>
+  <div class="drawer-panel">
+    <div class="drawer-head">
+      <div><p class="eyebrow">Профиль</p><h2 id="setTitle">Настройки</h2></div>
+      <button class="icon-btn" type="button" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="drawer-body">
+      <section class="set-sec" aria-labelledby="sProf">
+        <h3 id="sProf">Аккаунт</h3>
+        <div class="profile" id="profile"><span class="muted">Загрузка…</span></div>
+      </section>
+      <section class="set-sec" aria-labelledby="sTheme">
+        <h3 id="sTheme">Оформление</h3>
+        <div class="themes" role="radiogroup" aria-labelledby="sTheme" id="themes"></div>
+      </section>
+      <section class="set-sec" aria-labelledby="sMus">
+        <h3 id="sMus">Музыка</h3>
+        <label class="switch"><input type="checkbox" id="musicEnabled"><span class="sw" aria-hidden="true"></span><span><b>Фоновая музыка</b><small>Если выключить, музыка остановится и сайт не будет предлагать её включить.</small></span></label>
+        <button type="button" class="btn btn-ghost btn-sm" id="openMusic">Плеер и выбор композиций</button>
+      </section>
+    </div>
+    <div class="drawer-foot">
+      <a href="/account/" class="link-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
+      <button type="button" class="link-btn" id="logoutBtn"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>Выйти</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

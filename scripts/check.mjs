@@ -3,11 +3,15 @@
 // Запуск: npm run check
 import { chromium, devices } from 'playwright';
 import { existsSync } from 'node:fs';
-import { serve } from './serve.mjs';
 import { LESSONS } from '../public/content/lessons/index.js';
+process.env.CN_LOCAL_DB = 'memory';
+process.env.SESSION_SECRET = 'check-secret-'.padEnd(48, 'z');
+process.env.ADMIN_PASSWORD = 'check-admin-password';
+const { start } = await import('./dev.mjs');
 
 const PORT = 8096, BASE = `http://localhost:${PORT}/`;
-const srv = await serve(PORT);
+const srv = await start(PORT);
+let userN = 0;
 const browser = await chromium.launch();
 let fails = 0;
 const fail = (m) => { fails++; console.log('  ✗', m); };
@@ -18,6 +22,19 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   const ctx = await browser.newContext(opts);
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('cn-course-v1', JSON.stringify({ prompted: true })); } });
   const p = await ctx.newPage();
+  // Сценарий ученика через настоящие формы: админ создаёт код → ученик активирует его
+  const adm = await ctx.request.post(BASE + 'api/admin/login', { data: { password: process.env.ADMIN_PASSWORD } });
+  if (!adm.ok()) fail('вход администратора');
+  const code = (await (await ctx.request.post(BASE + 'api/admin/codes', { data: { days: 30, buyer: 'Проверка' } })).json()).codes[0].code;
+  await p.goto(BASE + '#/lesson/3', { waitUntil: 'networkidle' });
+  if (!p.url().includes('/login/')) fail('без входа нет перенаправления на страницу входа');
+  await p.click('#t-reg');
+  await p.fill('#f-reg [name=code]', code.replace(/-/g, '').toLowerCase());
+  await p.fill('#f-reg [name=name]', 'Ученик');
+  await p.fill('#f-reg [name=email]', `student${++userN}@check.by`);
+  await p.fill('#f-reg [name=password]', 'student-pass-1');
+  await p.click('#f-reg [type=submit]');
+  await p.waitForURL((u) => !new URL(u).pathname.startsWith('/login'), { timeout: 15000 }).catch(() => fail('после активации кода нет перехода в кабинет'));
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
@@ -74,6 +91,32 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   await p.locator('[data-start]').click();
   if (await p.locator('#drawer').isHidden()) fail('«Начать обучение» не открывает содержание');
   if (errs.length) errs.forEach((e) => fail('ошибка: ' + e)); else console.log('  ✓ ошибок JS и 404 нет');
+  await ctx.close();
+}
+// Темы оформления: каждая тема на телефоне — без ошибок и с читаемым текстом
+{
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const p = await ctx.newPage();
+  await ctx.request.post(BASE + 'api/admin/login', { data: { password: process.env.ADMIN_PASSWORD } });
+  const code = (await (await ctx.request.post(BASE + 'api/admin/codes', { data: { days: 30 } })).json()).codes[0].code;
+  await ctx.request.post(BASE + 'api/register', { data: { code, name: 'Темы', email: 'themes@check.by', password: 'theme-pass-1' } });
+  console.log('\n▶ темы');
+  for (const th of ['midnight', 'ivory', 'burgundy', 'graphite']) {
+    await p.goto(BASE + '#/lesson/2', { waitUntil: 'networkidle' });
+    await p.evaluate((t) => { localStorage.setItem('cn-theme', t); }, th);
+    await p.reload({ waitUntil: 'networkidle' });
+    const res = await p.evaluate(() => {
+      const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const bg = getComputedStyle(document.body).backgroundColor;
+      const out = {};
+      for (const sel of ['.lsec p', '.lhero h1', '.toc a', '.callout div', '.muted', '.btn-contents']) { const el = document.querySelector(sel); if (el) out[sel] = +ratio(getComputedStyle(el).color, bg).toFixed(2); }
+      return { theme: document.documentElement.dataset.theme, out };
+    });
+    const low = Object.entries(res.out).filter(([, v]) => v < 4.5);
+    if (res.theme !== th) fail(`тема ${th} не применилась`);
+    low.length ? low.forEach(([k, v]) => fail(`${th}: низкий контраст ${k} = ${v}`)) : console.log(`  ✓ ${th}: контраст текста ≥ 4.5 (${Object.values(res.out).map((v) => v.toFixed(1)).join(', ')})`);
+  }
   await ctx.close();
 }
 await browser.close(); srv.close();

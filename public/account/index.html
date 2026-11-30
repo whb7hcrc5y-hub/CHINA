@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Личный кабинет — CN Logistics & Sourcing</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/shared/theme.js"></script>
+<link rel="stylesheet" href="/shared/fonts.css">
+<link rel="stylesheet" href="/shared/themes.css">
+<link rel="stylesheet" href="/shared/auth.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><i>CN</i><span><b>CN LOGISTICS</b><small>&amp; SOURCING</small></span></a>
+  <span class="sp"></span>
+  <a class="btn btn-ghost btn-sm" href="/" id="toCourse">К обучению</a>
+</header>
+<main class="wrap">
+  <p class="eyebrow">Личный кабинет</p>
+  <h1 id="hello">Загрузка…</h1>
+  <div class="note warn" id="expiredNote" hidden>Срок доступа к курсу истёк. Чтобы продолжить обучение, активируйте новый код доступа ниже или обратитесь к куратору курса.</div>
+  <div class="grid2">
+    <section class="panel" aria-labelledby="accT">
+      <h2 id="accT">Доступ к курсу</h2>
+      <div class="kv">
+        <div><small>Статус</small><b id="state">—</b></div>
+        <div><small>Доступ до</small><b id="until">—</b></div>
+        <div><small>Email</small><b id="email">—</b></div>
+        <div><small>Аккаунт создан</small><b id="created">—</b></div>
+      </div>
+      <p class="muted" id="codes"></p>
+      <a class="btn btn-gold btn-block" href="/" id="go" hidden>Перейти к обучению</a>
+    </section>
+    <section class="panel" aria-labelledby="redT">
+      <h2 id="redT">Активировать код продления</h2>
+      <p class="muted">Если вы получили новый код (продление или повторная покупка), активируйте его здесь — он добавится к вашему аккаунту.</p>
+      <form id="redeem" novalidate>
+        <label class="f"><span>Код доступа</span><input class="code" name="code" placeholder="XXXX-XXXX-XXXX" maxlength="20" autocapitalize="characters" spellcheck="false" required></label>
+        <p class="msg" role="alert"></p>
+        <button class="btn btn-gold btn-block" type="submit">Активировать</button>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="pwT">
+      <h2 id="pwT">Сменить пароль</h2>
+      <form id="pw" novalidate>
+        <label class="f"><span>Текущий пароль</span><input name="current" type="password" autocomplete="current-password" required></label>
+        <label class="f"><span>Новый пароль</span><input name="next" type="password" autocomplete="new-password" minlength="8" required><small>Не короче 8 символов. На других устройствах потребуется войти заново.</small></label>
+        <p class="msg" role="alert"></p>
+        <button class="btn btn-ghost btn-block" type="submit">Сохранить пароль</button>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="exT">
+      <h2 id="exT">Выход</h2>
+      <p class="muted">Завершить сессию на этом устройстве.</p>
+      <button class="btn btn-ghost btn-block" type="button" id="logout">Выйти из аккаунта</button>
+    </section>
+  </div>
+</main>
+<script src="/account/account.js" defer></script>
+</body>
+</html>
