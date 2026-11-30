@@ -20,7 +20,7 @@
   });
   if (params.get('tab') === 'code' || params.get('code')) show('f-reg');
   if (params.get('code')) $('#f-reg [name=code]').value = params.get('code');
-  const reasons = { blocked: 'Доступ к аккаунту заблокирован администратором. Обратитесь к куратору курса.', revoked: 'Доступ к курсу отозван. Обратитесь к администратору.', logout: 'Вы вышли из аккаунта.' };
+  const reasons = { blocked: 'Доступ к аккаунту заблокирован администратором. Обратитесь к куратору курса.', revoked: 'Доступ к курсу отозван. Обратитесь к администратору.', logout: 'Вы вышли из аккаунта.', not_configured: 'Платформа ещё не настроена. Администратору нужно добавить переменные SESSION_SECRET и ADMIN_PASSWORD в настройках Netlify (Site configuration → Environment variables) и перезапустить деплой.' };
   if (reasons[params.get('reason')]) { const r = $('#reason'); r.textContent = reasons[params.get('reason')]; r.hidden = false; if (params.get('reason') === 'logout') r.className = 'note okb'; }
 
   // Код: автоформат XXXX-XXXX-XXXX

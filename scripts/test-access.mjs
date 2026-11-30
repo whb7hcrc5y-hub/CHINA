@@ -243,6 +243,7 @@ await t('без SESSION_SECRET платформа закрыта (а не отк
   const s = process.env.SESSION_SECRET; delete process.env.SESSION_SECRET;
   assert.equal((await client().post('/api/login', { email: 'anna@test.by', password: 'third-pass-9' })).status, 503);
   assert.equal((await anna.get('/content/lessons/01-wechat.js')).status, 401);
+  assert.equal((await client().get('/api/refresh?next=/')).location, '/login/?reason=not_configured', 'понятная страница вместо JSON');
   process.env.SESSION_SECRET = s;
 });
 console.log(`\n✓ Все проверки пройдены: ${passed}`);

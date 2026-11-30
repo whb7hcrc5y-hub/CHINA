@@ -24,6 +24,7 @@ export default async function handler(req, context) {
   const ip = context?.ip || req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for') || 'local';
   const ua = req.headers.get('user-agent') || '';
 
+  if (!secret() && req.method === 'GET' && path === 'refresh') return redirect('/login/?reason=not_configured');
   if (!secret()) return json(503, { ok: false, error: 'not_configured', message: 'Платформа ещё не настроена: администратор должен задать SESSION_SECRET в Netlify.' });
 
   try {
