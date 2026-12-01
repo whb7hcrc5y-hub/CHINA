@@ -8,7 +8,7 @@ import { LESSONS } from '../../content/lessons/index.js';
 import { CONFIG } from '../../content/config.js';
 import { store } from './store.js';
 import { fmt, plain, icon, esc, pad, cover } from './format.js';
-import { renderBlock, mountBlocks } from './blocks.js';
+import { renderBlock, mountBlocks, videoHtml } from './blocks.js';
 import { mountHero } from './hero.js';
 import { initMusic } from './music.js';
 
@@ -242,6 +242,14 @@ function lessonView(L, secId) {
       </div>
     </header>
     <div class="lesson-body"><div class="prose">
+      <section class="vpanel" id="video" aria-label="Видеоурок и материалы">
+        ${videoHtml(CONFIG.lessonVideos?.[L.n], `Видеоурок ${pad(L.n)} · ${L.title}`, 'Видео к этому уроку появится здесь. Памятку можно скачать уже сейчас.')}
+        <div class="vp-row">
+          <a class="btn btn-gold" href="${esc(L.memo.pdf || `/assets/memos/memo-${pad(L.n)}.pdf`)}" download="CN-Logistics-pamyatka-urok-${pad(L.n)}.pdf" data-memo-dl>${icon('download')}Скачать памятку (PDF)</a>
+          <a class="btn btn-ghost" href="#/memo/${L.n}">${icon('doc')}Открыть памятку</a>
+        </div>
+        ${L.apps?.length ? `<div class="vp-apps"><p class="eyebrow">${esc(L.appsTitle || 'Скачать приложение')}</p><div class="vp-row">${L.apps.map((a) => `<a class="btn btn-ghost app-btn" href="${esc(a.url)}" target="_blank" rel="noopener">${a.platform === 'ios' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3c-1.2.1-2.6.8-3.4 1.8-.7.8-1.3 2.1-1.1 3.3 1.3.1 2.6-.7 3.4-1.7.8-.9 1.3-2.2 1.1-3.4zM19.5 16.6c-.6 1.3-.9 1.9-1.6 3-1 1.6-2.5 3.5-4.3 3.5-1.6 0-2-1-4.2-1s-2.6 1-4.2 1c-1.8 0-3.2-1.8-4.2-3.4C-1.6 15.4.6 8.6 4.3 8.5c1.7 0 2.8 1.1 4.2 1.1s2.3-1.1 4.3-1.1c1.5 0 3.1.8 4.2 2.2-3.7 2-3.1 7.3 2.5 5.9z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5v17l9-8.5zM14.5 13.5l2.6 2.5-11 6.3zM14.5 10.5 6.1 1.7l11 6.3zM18.4 8.8l3 1.7c.8.5.8 1.6 0 2.1l-3 1.7-2.8-2.8z"/></svg>'}<span><small>${esc(a.store)}</small>${esc(a.label)}</span></a>`).join('')}</div></div>` : ''}
+      </section>
       <p class="intro">${fmt(L.intro)}</p>
       <nav class="toc" aria-label="Разделы урока"><p class="eyebrow">В этом уроке</p><ol>${L.sections.map((s) => `<li><a href="#/lesson/${L.n}/${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></nav>
       ${L.sections.map((s, i) => `<section class="lsec ${s.big ? 'big' : ''}" id="sec-${s.id}" data-sec="${s.id}" aria-labelledby="h-${s.id}">
@@ -305,12 +313,20 @@ export function memoHtml(L) {
       <p class="mh-lead">${fmt(M.lead)}</p>
       <div class="mh-meta">${M.meta.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
     </header>
+    ${M.links?.length ? `<div class="mlinks"><small>Ссылки</small>${M.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}<em>${esc(l.url.replace(/^https?:\/\//, ''))}</em></a>`).join('')}</div>` : ''}
     <div class="mb">${M.steps.map((s, i) => `<section class="mstep"><div class="mstep-n"><small>ШАГ</small><b>${pad(i + 1)}</b></div><div>
       <h2>${fmt(s.title)}${s.sub ? ` <em>· ${fmt(s.sub)}</em>` : ''}</h2>
-      <ol class="mrows">${s.items.map((it, k) => `<li><i>${k + 1}</i><span>${fmt(it)}</span></li>`).join('')}</ol>
+      ${s.lead ? `<p class="mlead">${fmt(s.lead)}</p>` : ''}
+      ${s.feature ? `<div class="mfeature"><small>${esc(s.feature.label)}</small><b>${esc(s.feature.value)}</b>${s.feature.note ? `<span>${fmt(s.feature.note)}</span>` : ''}</div>` : ''}
       ${s.path ? `<div class="mpath">Путь:${s.path.map((p) => `<span>${esc(p)}</span>`).join('<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>')}</div>` : ''}
+      ${s.items?.length ? `<ol class="mrows">${s.items.map((it, k) => `<li><i>${k + 1}</i><span>${fmt(it)}</span></li>`).join('')}</ol>` : ''}
+      ${(s.blocks || []).map((b) => `<div class="mblock ${b.kind || ''}">${b.title ? `<b>${fmt(b.title)}</b>` : ''}${b.text ? `<p>${fmt(b.text)}</p>` : ''}${b.list ? `<ul>${b.list.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>` : ''}${b.code ? `<code>${esc(b.code)}</code>` : ''}</div>`).join('')}
+      ${s.example ? `<div class="mex"><b>Пример</b><span>${fmt(s.example)}</span></div>` : ''}
+      ${s.warn ? `<div class="mwarn"><b>Внимание</b><span>${fmt(s.warn)}</span></div>` : ''}
       ${s.tip ? `<div class="mtip"><i><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></i><span>${fmt(s.tip)}</span></div>` : ''}
+      ${s.result ? `<div class="mres"><b>✓ Результат</b><span>${fmt(s.result)}</span></div>` : ''}
     </div></section>`).join('')}</div>
+    ${M.result ? `<section class="mfinal"><small>РЕЗУЛЬТАТ УРОКА</small><p>${fmt(M.result)}</p>${M.next ? `<div class="mnext"><span>Следующий урок</span><b>${fmt(M.next)}</b></div>` : ''}</section>` : ''}
     <aside class="mimp"><div><small>ВАЖНО</small><p>${fmt(M.important)}</p></div><span class="ring-ico"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.3A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span></aside>
     <footer class="mf"><b>${esc(CONFIG.courseName)} · Урок ${L.n}</b><span>${esc(M.footer)}</span></footer>
   </article>`;
@@ -322,7 +338,7 @@ function memoView(L, printMode) {
   view.innerHTML = `<div class="memo-page">
     <div class="memo-toolbar no-print">
       <a class="btn btn-ghost" href="#/lesson/${L.n}">${icon('arrowL')}К уроку</a>
-      <div class="grp"><a class="btn btn-gold" href="${esc(pdf)}" download="CN-памятка-урок-${pad(L.n)}.pdf">${icon('download')}PDF</a><button class="btn btn-ghost" type="button" data-print>${icon('print')}Печать</button></div>
+      <div class="grp"><a class="btn btn-gold" href="${esc(pdf)}" download="CN-Logistics-pamyatka-urok-${pad(L.n)}.pdf">${icon('download')}PDF</a><button class="btn btn-ghost" type="button" data-print>${icon('print')}Печать</button></div>
     </div>
     ${memoHtml(L)}
     ${L.memo.original ? `<div class="memo-orig no-print"><h3>${esc(L.memo.original.label)}</h3><p>Исходный файл памятки, предоставленный автором курса.</p>
@@ -351,7 +367,7 @@ function buildIndex() {
   for (const L of LESSONS) {
     INDEX.push({ L, sec: null, title: `${L.title} — ${L.subtitle}`, text: plain(L.intro + ' ' + L.summary.join(' ')) });
     for (const s of L.sections) INDEX.push({ L, sec: s, title: s.title, text: s.blocks.map((b) => blockText(b, L)).join(' ') });
-    INDEX.push({ L, sec: 'memo', title: `Памятка: ${L.memo.title.join(' ')}`, text: plain([L.memo.lead, ...L.memo.steps.flatMap((s) => [s.title, ...s.items, s.tip || '']), L.memo.important].join(' ')) });
+    INDEX.push({ L, sec: 'memo', title: `Памятка: ${L.memo.title.join(' ')}`, text: plain([L.memo.lead, ...L.memo.steps.flatMap((s) => [s.title, s.lead || '', s.feature?.value || '', ...(s.items || []), ...(s.blocks || []).flatMap((b) => [b.title || '', b.text || '', b.code || '', ...(b.list || [])]), s.example || '', s.warn || '', s.tip || '', s.result || '']), L.memo.result || '', L.memo.important].join(' ')) });
   }
 }
 function search(q) {

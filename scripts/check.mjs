@@ -87,6 +87,35 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   await p.goto(BASE + '#/lesson/2', { waitUntil: 'networkidle' });
   await p.locator('[data-calc] [name=rate]').fill('3');
   if (!(await p.locator('[data-o=bill]').textContent()).includes('≈')) fail('калькулятор не считает стоимость');
+  // Кнопка «Скачать памятку» у видео каждого урока: скачивается PDF нужного урока
+  if (name === 'телефон') {
+    const { execFileSync } = await import('node:child_process');
+    for (const L of LESSONS) {
+      await p.goto(BASE + `#/lesson/${L.n}`, { waitUntil: 'networkidle' });
+      const btn = p.locator('.vpanel [data-memo-dl]');
+      if (!(await btn.isVisible())) { fail(`урок ${L.n}: нет кнопки «Скачать памятку» у видео`); continue; }
+      const [dl] = await Promise.all([p.waitForEvent('download'), btn.click()]);
+      const file = await dl.path();
+      const head = (await import('node:fs')).readFileSync(file).subarray(0, 5).toString();
+      let text = '';
+      try { text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' }); } catch {}
+      const want = `ПАМЯТКА К УРОКУ ${L.n}`;
+      if (head !== '%PDF-') fail(`урок ${L.n}: скачанный файл не PDF`);
+      else if (text && !text.toUpperCase().includes(want)) fail(`урок ${L.n}: скачалась памятка другого урока`);
+      else console.log(`  ✓ урок ${L.n}: «${dl.suggestedFilename()}» — PDF своего урока`);
+    }
+    await p.goto(BASE + '#/lesson/1', { waitUntil: 'networkidle' });
+    const apps = await p.$$eval('.vp-apps a', (as) => as.map((a) => a.href));
+    if (apps.length !== 2 || !apps.some((h) => h.includes('apps.apple.com/app/id414478124')) || !apps.some((h) => h.includes('play.google.com/store/apps/details?id=com.tencent.mm'))) fail('урок 1: ссылки на WeChat не найдены под видео');
+    else console.log('  ✓ урок 1: ссылки App Store и Google Play под видео');
+    const chat = await p.$eval('a[href*="t.me/"]', (a) => a.href).catch(() => '');
+    if (!chat.includes('t.me/+Sd2Wskva3zVjY2Ri')) fail('ссылка на общий чат курса не найдена'); else console.log('  ✓ ссылка на общий чат курса');
+    // Без входа памятка не скачивается
+    const anon = await browser.newContext();
+    const r = await anon.request.get(BASE + 'assets/memos/memo-02.pdf');
+    if (r.status() !== 401) fail(`памятка доступна без входа (${r.status()})`); else console.log('  ✓ без входа PDF-памятки недоступны (401)');
+    await anon.close();
+  }
   await p.goto(BASE + '#/', { waitUntil: 'networkidle' });
   await p.locator('[data-start]').click();
   if (await p.locator('#drawer').isHidden()) fail('«Начать обучение» не открывает содержание');

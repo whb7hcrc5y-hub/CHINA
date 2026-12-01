@@ -9,7 +9,7 @@ export const CONFIG = {
   courseName: 'Закупки в Китае',
 
   // Ссылка на общий чат курса (Telegram, WhatsApp и т.п.). Пример: 'https://t.me/...'
-  courseChatUrl: '',
+  courseChatUrl: 'https://t.me/+Sd2Wskva3zVjY2Ri',
   // Как связаться с куратором (текст). Пример: 'Telegram: @username'
   curatorContact: '',
 
@@ -25,6 +25,14 @@ export const CONFIG = {
   //   { type: 'youtube', id: '...' } — НЕ защищено: ссылку можно открыть вне сайта.
   //   null — показывается место для видео
   authorVideo: null,
+
+  // Видеоуроки — по номеру урока. Формат тот же, что у authorVideo (рекомендуется Bunny):
+  //   1: { type: 'bunny', videoId: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx' },
+  // Пока видео не указано, на странице урока показывается место для видео,
+  // а кнопки «Скачать памятку» и ссылки на приложения работают уже сейчас.
+  lessonVideos: {
+    1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null,
+  },
 
   // Разграничение услуг. «Самостоятельный выкуп» — модель, которой учит курс (текст
   // основан на содержании уроков). Описание тарифа «Под себя» НЕ заполнено: условий

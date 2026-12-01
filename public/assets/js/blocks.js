@@ -59,6 +59,9 @@ const R = {
     </div>
     <p class="calc-note">Делитель и способ расчёта (по весу, объёму или плотности) устанавливает перевозчик — уточните их у своего карго. Расчёт не включает упаковку, страховку и дополнительные сборы.</p></div>`,
   route: () => '<div class="route" data-route></div>',
+  feature: (b) => `<div class="feature-box"><small>${esc(b.label)}</small><b class="cn">${esc(b.value)}</b>${b.note ? `<p>${fmt(b.note)}</p>` : ''}</div>`,
+  commands: (b) => `<div class="cmds">${b.items.map((c) => `<div class="cmd"><div><b>${fmt(c.title)}</b><p>${fmt(c.text)}</p></div><div class="cmd-code"><code>${esc(c.cmd)}</code><button type="button" class="btn btn-ghost btn-sm" data-copy-cmd="${esc(c.cmd)}">Копировать</button></div></div>`).join('')}</div>`,
+  codes: (b) => `<div class="codes-ex">${b.items.map((c) => `<div><small>${esc(c.label)}</small><code>${c.parts ? c.parts.map((p) => `<span class="cp" data-tip="${esc(p.tip)}" tabindex="0">${esc(p.v)}</span>`).join('') : esc(c.value)}</code>${c.text ? `<p>${fmt(c.text)}</p>` : ''}</div>`).join('')}</div>`,
   services: () => {
     const s = CONFIG.services || {};
     const self = s.selfBuyout?.text ? `<aside class="callout important"><span class="ci">${icon('user')}</span><div><b class="ct">${esc(s.selfBuyout.title)}</b>${fmt(s.selfBuyout.text)}</div></aside>` : '';
@@ -75,15 +78,17 @@ const R = {
       <div class="wb-foot">Все данные демонстрационные. Формы транспортных компаний различаются.</div></div>
       <div class="wb-explain" aria-live="polite"></div></div>`;
   },
-  video: () => {
-    const v = CONFIG.authorVideo;
-    if (!v) return `<div class="video"><div class="video-ph"><div><span class="vp-ico">${icon('video')}</span><b>Видеообращение автора</b><small>Здесь появится видео с личными рекомендациями автора курса. Чтобы добавить его, укажите ссылку в content/config.js → authorVideo.</small></div></div></div>`;
-    if (v.type === 'bunny') return `<div class="video" data-bunny="${esc(v.videoId)}"><div class="video-ph"><div><b>Видеообращение автора</b><small>Защищённое видео: ссылка выдаётся сервером только вошедшим ученикам</small></div></div><button class="video-play" type="button" aria-label="Смотреть видео"><span>${icon('play')}</span></button></div>`;
-    if (v.type === 'file') return `<div class="video"><video controls playsinline preload="metadata" src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''}></video></div>`;
-    return `<div class="video" data-embed="${esc(v.type)}" data-id="${esc(v.id)}"><div class="video-ph"><div><b>Видеообращение автора</b><small>Нажмите, чтобы загрузить видео</small></div></div><button class="video-play" type="button" aria-label="Смотреть видео"><span>${icon('play')}</span></button></div>`;
-  },
+  video: () => videoHtml(CONFIG.authorVideo, 'Видеообращение автора', 'Здесь появится видео с личными рекомендациями автора курса. Чтобы добавить его, укажите ссылку в content/config.js → authorVideo.'),
   finish: () => '<div class="finish" data-finish></div>',
 };
+
+/** Видео: Bunny (защищённое), Vimeo/YouTube (по нажатию), файл или аккуратное место-заглушка. */
+export function videoHtml(v, title, empty) {
+  if (!v) return `<div class="video"><div class="video-ph"><div><span class="vp-ico">${icon('video')}</span><b>${esc(title)}</b><small>${esc(empty)}</small></div></div></div>`;
+  if (v.type === 'bunny') return `<div class="video" data-bunny="${esc(v.videoId)}"><div class="video-ph"><div><b>${esc(title)}</b><small>Защищённое видео: ссылка выдаётся сервером только вошедшим ученикам</small></div></div><button class="video-play" type="button" aria-label="Смотреть видео"><span>${icon('play')}</span></button></div>`;
+  if (v.type === 'file') return `<div class="video"><video controls playsinline preload="metadata" src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''}></video></div>`;
+  return `<div class="video" data-embed="${esc(v.type)}" data-id="${esc(v.id)}"><div class="video-ph"><div><b>${esc(title)}</b><small>Нажмите, чтобы загрузить видео</small></div></div><button class="video-play" type="button" aria-label="Смотреть видео"><span>${icon('play')}</span></button></div>`;
+}
 
 export function renderBlock(b, L) {
   const fn = R[b.t];
@@ -185,6 +190,10 @@ function mountFinish(el, lessons) {
 
 export function mountBlocks(root, L, lessons) {
   const cleanups = [];
+  root.querySelectorAll('[data-copy-cmd]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copyCmd); b.textContent = 'Скопировано'; } catch { b.textContent = 'Выделите и скопируйте'; }
+    setTimeout(() => (b.textContent = 'Копировать'), 1600);
+  }));
   root.querySelectorAll('[data-cl]').forEach(mountChecklist);
   root.querySelectorAll('[data-calc]').forEach(mountCalc);
   root.querySelectorAll('[data-waybill]').forEach((el) => mountWaybill(el, L));
