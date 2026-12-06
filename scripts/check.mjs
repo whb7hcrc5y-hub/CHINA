@@ -69,7 +69,7 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   await p.reload({ waitUntil: 'networkidle' });
   if (!(await p.locator('[data-cl="l1-security"] input').first().isChecked())) fail('чек-лист не сохранился после перезагрузки');
   if (!(await p.locator('.complete.is-done').count())) fail('отметка урока не сохранилась');
-  await p.goto(BASE + '#/lesson/6', { waitUntil: 'networkidle' });
+  await p.goto(BASE + '#/lesson/7', { waitUntil: 'networkidle' });
   const sl = p.locator('.slider'); await sl.scrollIntoViewIfNeeded();
   const bb = await sl.boundingBox();
   await p.mouse.click(bb.x + bb.width * 0.75, bb.y + bb.height / 2);
@@ -81,9 +81,15 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   await p.locator('[data-play]').click();
   await p.goto(BASE + '#/search?q=видео склада', { waitUntil: 'networkidle' });
   if (!(await p.locator('.sr li').count())) fail('поиск ничего не нашёл');
+  await p.goto(BASE + '#/lesson/6', { waitUntil: 'networkidle' });
+  await p.locator('[data-f="c-qty"]').click();
+  if (!(await p.locator('.wb-explain h4').textContent()).includes('Кол-во')) fail('накладная: пояснение столбца не открылось');
+  if ((await p.locator('.wb-table tbody tr:visible').count()) !== 8) fail('опись: свёрнутый вид должен показывать 8 строк');
+  await p.locator('[data-wb-toggle]').click();
+  if ((await p.locator('.wb-table tbody tr:visible').count()) !== 31) fail('опись: должно открыться 31 строка');
+  if (!(await p.locator('.lhero h1').textContent()).includes('Накладная')) fail('урок 6 должен быть «Накладная»');
   await p.goto(BASE + '#/lesson/7', { waitUntil: 'networkidle' });
-  await p.locator('.wb-f[data-f="places"]').click();
-  if (!(await p.locator('.wb-explain h4').textContent()).includes('мест')) fail('накладная: пояснение поля не открылось');
+  if (!(await p.locator('.lhero h1').textContent()).includes('Маршрут')) fail('урок 7 должен быть «Маршрут»');
   await p.goto(BASE + '#/lesson/2', { waitUntil: 'networkidle' });
   await p.locator('[data-calc] [name=rate]').fill('3');
   if (!(await p.locator('[data-o=bill]').textContent()).includes('≈')) fail('калькулятор не считает стоимость');

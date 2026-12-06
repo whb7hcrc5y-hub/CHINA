@@ -69,13 +69,20 @@ const R = {
     return self + pod;
   },
   waybill: (b, L) => {
-    const W = L.waybill;
-    const groups = [...new Set(W.fields.map((f) => f.group))];
-    const wide = new Set(['to', 'tocity', 'desc', 'sign', 'doc', 'from']);
-    return `<div class="waybill-wrap" data-waybill><div class="waybill" role="group" aria-label="Учебная накладная">
-      <div class="wb-head"><div><b>ТРАНСПОРТНАЯ НАКЛАДНАЯ</b><small>Учебный пример · не является транспортным документом</small></div><div class="wb-stamp">ОБРАЗЕЦ<br>№ ${esc(W.number)}</div></div>
-      ${groups.map((g) => `<div class="wb-group"><small>${esc(g)}</small><div class="wb-fields">${W.fields.filter((f) => f.group === g).map((f) => `<button type="button" class="wb-f ${wide.has(f.id) ? 'wide' : ''}" data-f="${esc(f.id)}"><span>${esc(f.label)}</span><b>${esc(f.value)}</b><i class="q" aria-hidden="true">?</i></button>`).join('')}</div></div>`).join('')}
-      <div class="wb-foot">Все данные демонстрационные. Формы транспортных компаний различаются.</div></div>
+    const W = L.waybill, F = (id) => W.fields.find((f) => f.id === id);
+    const fb = (id, cls = '') => { const f = F(id); return `<button type="button" class="wb-f wide ${cls}" data-f="${esc(id)}"><span>${esc(f.label)}</span><b>${esc(f.value)}</b><i class="q" aria-hidden="true">?</i></button>`; };
+    const th = (id, txt) => `<th><button type="button" class="wb-th" data-f="${esc(id)}">${txt}<i class="q" aria-hidden="true">?</i></button></th>`;
+    const rows = W.items.map((r, i) => `<tr class="${i >= 8 ? 'wb-more' : ''}"><td>${i + 1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
+    return `<div class="waybill-wrap" data-waybill><div class="waybill letter" role="group" aria-label="Образец сопроводительного письма">
+      <div class="wb-head"><div><b>${esc(W.title)}</b><small>Образец · все данные вымышлены</small></div><div class="wb-stamp">ОБРАЗЕЦ</div></div>
+      <div class="wb-fields">${fb('sender')}${fb('from')}${fb('to')}${fb('addr')}</div>
+      <button type="button" class="wb-f wide wb-decl" data-f="decl"><span>Подтверждение отправителя</span><b>${esc(W.declaration)}</b><i class="q" aria-hidden="true">?</i></button>
+      <div class="wb-title2">ОПИСЬ ГРУЗА</div>
+      <div class="wb-table-wrap"><table class="wb-table collapsed"><thead><tr><th>№</th>${th('c-name', 'Наименование товара (точное название)')}${th('c-qty', 'Кол-во единиц')}${th('c-unit', 'Единица измерения')}${th('c-sum', 'Общая стоимость в бел. рублях')}</tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><td colspan="4"><button type="button" class="wb-th" data-f="total">ИТОГОВАЯ СТОИМОСТЬ:<i class="q" aria-hidden="true">?</i></button></td><td><b>${esc(W.total)}</b></td></tr></tfoot></table></div>
+      <button type="button" class="btn btn-ghost btn-sm wb-toggle" data-wb-toggle>Показать всю опись (${W.items.length} позиции)</button>
+      <div class="wb-foot"><b>ВАЖНО.</b> ${esc(W.note)}</div></div>
       <div class="wb-explain" aria-live="polite"></div></div>`;
   },
   video: () => videoHtml(CONFIG.authorVideo, 'Видеообращение автора', 'Здесь появится видео с личными рекомендациями автора курса. Чтобы добавить его, укажите ссылку в content/config.js → authorVideo.'),
@@ -135,18 +142,22 @@ function mountCalc(el) {
 function mountWaybill(el, L) {
   const fields = L.waybill.fields;
   const exp = el.querySelector('.wb-explain');
-  const btns = [...el.querySelectorAll('.wb-f')];
+  const btns = fields.map((f) => el.querySelector(`[data-f="${f.id}"]`));
+  el.querySelector('[data-wb-toggle]')?.addEventListener('click', (e) => {
+    const t = el.querySelector('.wb-table'); const c = t.classList.toggle('collapsed');
+    e.currentTarget.textContent = c ? `Показать всю опись (${L.waybill.items.length} позиции)` : 'Свернуть опись';
+  });
   let cur = 0;
   const show = (i, focus) => {
     cur = (i + fields.length) % fields.length;
     const f = fields[cur];
-    btns.forEach((b) => b.classList.toggle('sel', b.dataset.f === f.id));
+    btns.forEach((b) => b && b.classList.toggle('sel', b.dataset.f === f.id));
     exp.innerHTML = `<p class="eyebrow">Поле ${cur + 1} из ${fields.length} · ${esc(f.group)}</p><h4>${esc(f.label)}</h4>
       <div class="ex-val">В примере: <b>${esc(f.value)}</b></div><p>${fmt(f.hint)}</p>
       <div class="wb-nav"><button type="button" class="btn btn-ghost btn-sm" data-d="-1">${icon('arrowL')}Назад</button><button type="button" class="btn btn-ghost btn-sm" data-d="1">Далее${icon('arrow')}</button></div>`;
     if (focus && matchMedia('(max-width:999px)').matches) exp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
-  btns.forEach((b, i) => b.addEventListener('click', () => show(i, true)));
+  btns.forEach((b, i) => b && b.addEventListener('click', () => show(i, true)));
   exp.addEventListener('click', (e) => { const d = e.target.closest('[data-d]'); if (d) show(cur + +d.dataset.d, false); });
   show(0, false);
 }

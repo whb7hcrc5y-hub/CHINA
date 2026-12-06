@@ -167,7 +167,7 @@ function homeView() {
       <p class="hero-sub">Твой пошаговый путеводитель по миру китайских покупок.</p>
       <div class="hero-cta">
         <button class="btn btn-gold" type="button" data-start>${icon('book')}Начать обучение</button>
-        ${last ? `<a class="btn btn-ghost" href="#/${last.route || `lesson/${last.n}`}">Продолжить · Урок ${pad(last.n)}${icon('arrow')}</a>` : `<a class="btn btn-ghost" href="#/lesson/6">${icon('route')}Маршрут груза</a>`}
+        ${last ? `<a class="btn btn-ghost" href="#/${last.route || `lesson/${last.n}`}">Продолжить · Урок ${pad(last.n)}${icon('arrow')}</a>` : `<a class="btn btn-ghost" href="#/lesson/7">${icon('route')}Маршрут груза</a>`}
       </div>
       <div class="hero-meta"><div><b>${total}</b>уроков</div><div><b>${total}</b>памяток в PDF</div><div><b>10</b>этапов маршрута</div><div><b>${d}/${total}</b>ваш прогресс</div></div>
     </div>
