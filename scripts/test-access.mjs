@@ -6,7 +6,7 @@ process.env.CN_LOCAL_DB = 'memory';
 process.env.SESSION_SECRET = 'test-secret-'.padEnd(48, 'x');
 process.env.ADMIN_PASSWORD = 'admin-test-password-123';
 const { handle } = await import('./dev.mjs');
-const { getDb } = await import('../netlify/lib/store.mjs');
+const { getDb } = await import('../server/store.mjs');
 
 let passed = 0;
 const t = async (name, fn) => { await fn(); passed++; console.log('  ✓', name); };

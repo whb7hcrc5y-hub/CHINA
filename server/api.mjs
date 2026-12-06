@@ -1,8 +1,8 @@
-// Единый серверный API платформы: /api/*
+// Единый серверный API платформы: /api/*  (Cloudflare Pages Functions → functions/api/[[path]].js)
 // Все проверки кодов, паролей, сроков и прав выполняются здесь, на сервере.
-import * as A from '../lib/access.mjs';
-import { C, ACCESS_TTL, SESSION_TTL, ADMIN_TTL, signAccess, signAdmin, verifyAdmin, readCookie, cookie, safeNext, getEnv, secret } from '../lib/tokens.mjs';
-import { sha256hex } from '../lib/crypto.mjs';
+import * as A from './access.mjs';
+import { C, ACCESS_TTL, SESSION_TTL, ADMIN_TTL, signAccess, signAdmin, verifyAdmin, readCookie, cookie, safeNext, getEnv, secret } from './tokens.mjs';
+import { sha256hex } from './crypto.mjs';
 
 const json = (status, body, cookies = []) => {
   const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
@@ -21,11 +21,11 @@ export default async function handler(req, context) {
   const secure = url.protocol === 'https:';
   const ck = (n, v, age, o = {}) => cookie(n, v, age, { secure, ...o });
   const clearAll = [ck(C.access, '', 0), ck(C.session, '', 0, { path: '/api' })];
-  const ip = context?.ip || req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for') || 'local';
+  const ip = context?.ip || req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || 'local';
   const ua = req.headers.get('user-agent') || '';
 
   if (!secret() && req.method === 'GET' && path === 'refresh') return redirect('/login/?reason=not_configured');
-  if (!secret()) return json(503, { ok: false, error: 'not_configured', message: 'Платформа ещё не настроена: администратор должен задать SESSION_SECRET в Netlify.' });
+  if (!secret()) return json(503, { ok: false, error: 'not_configured', message: 'Платформа ещё не настроена: администратор должен задать SESSION_SECRET в настройках Cloudflare.' });
 
   try {
     // ── Защита от CSRF: изменяющие запросы — только JSON и только с нашего сайта
@@ -113,7 +113,7 @@ export default async function handler(req, context) {
     /* ───── Администратор ───── */
     if (path.startsWith('admin')) {
       const adminPw = getEnv('ADMIN_PASSWORD');
-      if (!adminPw || adminPw.length < 12) return json(503, { ok: false, error: 'admin_not_configured', message: 'Задайте ADMIN_PASSWORD (не короче 12 символов) в переменных окружения Netlify.' });
+      if (!adminPw || adminPw.length < 12) return json(503, { ok: false, error: 'admin_not_configured', message: 'Задайте ADMIN_PASSWORD (не короче 12 символов) в переменных окружения Cloudflare.' });
       if (P('POST', 'admin/login')) {
         await A.rateCheck('admin-login', ip, 5, 900);
         await A.rateCheck('admin-login-all', 'all', 30, 3600);
@@ -146,4 +146,3 @@ async function signedVideo(id) {
   return { ok: true, url: `https://iframe.mediadelivery.net/embed/${encodeURIComponent(lib)}/${id}?token=${token}&expires=${expires}&autoplay=false&preload=true` };
 }
 
-export const config = { path: '/api/*' };

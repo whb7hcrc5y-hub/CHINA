@@ -12,8 +12,11 @@ export const C = { access: 'cn_at', session: 'cn_rt', admin: 'cn_admin' };
 const enc = new TextEncoder(), dec = new TextDecoder();
 const now = () => Math.floor(Date.now() / 1000);
 
+/** Переменные окружения: Cloudflare (env из контекста запроса) или process.env (локально). */
+export function setEnv(env) { globalThis.__CN_ENV__ = env || {}; }
 export function getEnv(k) {
-  try { if (globalThis.Netlify?.env) { const v = globalThis.Netlify.env.get(k); if (v !== undefined) return v; } } catch {}
+  const e = globalThis.__CN_ENV__;
+  if (e && typeof e[k] === 'string') return e[k];
   try { return globalThis.process?.env?.[k]; } catch { return undefined; }
 }
 export function secret() {

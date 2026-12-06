@@ -1,5 +1,5 @@
 // Простой локальный сервер для предпросмотра (БЕЗ парольной защиты — она работает
-// только на Netlify или через `netlify dev`). Запуск: npm run serve → http://localhost:8080
+// только на Cloudflare или через npm run dev). Запуск: npm run serve → http://localhost:8080
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';

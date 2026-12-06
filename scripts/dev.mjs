@@ -1,5 +1,5 @@
-// Локальная разработка с ПОЛНОЙ имитацией Netlify: edge-защита + серверный API + база.
-// База — файл .data/db.json (вместо Netlify Blobs). Запуск: npm run dev → http://localhost:8888
+// Локальная разработка с ПОЛНОЙ имитацией Cloudflare Pages: защита материалов + серверный API + база.
+// База — файл .data/db.json (вместо Cloudflare D1). Запуск: npm run dev → http://localhost:8888
 // Админ-панель: http://localhost:8888/admin/  (пароль — переменная ADMIN_PASSWORD, по умолчанию для разработки ниже)
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -10,11 +10,12 @@ process.env.CN_LOCAL_DB ||= new URL('../.data/db.json', import.meta.url).pathnam
 process.env.SESSION_SECRET ||= 'dev-only-secret-' + randomBytes(24).toString('hex');
 process.env.ADMIN_PASSWORD ||= 'dev-admin-password';
 
-const { default: api } = await import('../netlify/functions/api.mjs');
-const gateMod = await import('../netlify/edge-functions/auth-gate.js');
+const { MemoryStore } = await import('./memory-store.mjs');
+globalThis.__CN_DB__ = new MemoryStore(process.env.CN_LOCAL_DB === 'memory' ? null : process.env.CN_LOCAL_DB);
+const { default: api } = await import('../server/api.mjs');
+const { gate } = await import('../server/gate.mjs');
 const ROOT = new URL('../public/', import.meta.url).pathname;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.json': 'application/json', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.txt': 'text/plain' };
-const excluded = gateMod.config.excludedPath.map((p) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'));
 
 async function staticFile(pathname) {
   let p = decodeURIComponent(pathname);
@@ -30,8 +31,7 @@ async function staticFile(pathname) {
 export async function handle(req) {
   const url = new URL(req.url);
   if (url.pathname.startsWith('/api/')) return api(req, { ip: req.headers.get('x-test-ip') || '127.0.0.1' });
-  if (excluded.some((r) => r.test(url.pathname))) return staticFile(url.pathname);
-  return gateMod.default(req, { next: () => staticFile(url.pathname) });
+  return gate(req, () => staticFile(url.pathname));
 }
 
 export function start(port = Number(process.env.PORT) || 8888) {
