@@ -47,6 +47,8 @@
           <select name="activateDays"><option value="0">Без ограничения</option><option value="7">7 дней</option><option value="14">14 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select>
           <small>Срок, в течение которого покупатель должен активировать код.</small></label>
         <label class="f"><span>Количество кодов</span><input name="count" type="number" min="1" max="50" value="1"></label>
+        <label class="f"><span>Код пригласившего</span><input name="ref" maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="Если клиент пришёл от ученика"><small>Из сообщения клиента «Код приглашения: …». Покупка засчитается партнёру после активации кода.</small></label>
+        <label class="f"><span>Цена, BYN</span><input name="price" inputmode="decimal" placeholder="По умолчанию из настроек"><small>От неё считается вознаграждение партнёра.</small></label>
         <label class="f wide"><span>Заметка</span><input name="note" maxlength="300" placeholder="Например: номер оплаты, тариф"></label>
         <input type="hidden" name="forUserId">
         <div class="wide forUser" id="forUser" hidden></div>
@@ -55,6 +57,32 @@
       </form>
     </section>
 
+
+    <section class="panel create" aria-labelledby="refT">
+      <h2 id="refT">Партнёрская программа</h2>
+      <p class="muted">Вознаграждение начисляется только когда приглашённый <b>активировал оплаченный код</b>. Переходы по ссылкам — просто статистика, за них ничего не платится.</p>
+      <form id="refSet" class="cform" novalidate>
+        <label class="f wide"><span>Куда ведёт реферальная ссылка (ваш Telegram)</span><input name="buyUrl" maxlength="300" placeholder="https://t.me/ваш_ник"><small>Для ссылки вида https://t.me/ник клиенту сразу подставится сообщение с кодом пригласившего.</small></label>
+        <label class="f"><span>Цена курса, BYN</span><input name="price" inputmode="decimal"></label>
+        <label class="f"><span>Процент партнёру</span><input name="percent" inputmode="decimal"></label>
+        <label class="f"><span>Проверка перед выплатой, дней</span><input name="holdDays" type="number" min="0" max="90"><small>Время на случай возврата денег.</small></label>
+        <p class="msg wide" role="alert"></p>
+        <div class="wide"><button class="btn btn-gold" type="submit">Сохранить настройки</button></div>
+      </form>
+      <h3 class="sub-h">Покупки по приглашениям</h3>
+      <div id="refSales" class="list"></div>
+      <h3 class="sub-h">Партнёры</h3>
+      <div id="refPartners" class="list"></div>
+      <h3 class="sub-h">Засчитать вручную</h3>
+      <p class="muted">Клиент пришёл без ссылки, но назвал, кто его пригласил.</p>
+      <form id="refAssign" class="cform" novalidate>
+        <label class="f"><span>Email купившего ученика</span><input name="email" type="email" required></label>
+        <label class="f"><span>Код пригласившего</span><input name="ref" maxlength="12" autocapitalize="characters" required></label>
+        <label class="f"><span>Цена, BYN</span><input name="price" inputmode="decimal" placeholder="По умолчанию из настроек"></label>
+        <p class="msg wide" role="alert"></p>
+        <div class="wide"><button class="btn btn-ghost" type="submit">Засчитать партнёру</button></div>
+      </form>
+    </section>
     <section class="panel create" aria-labelledby="updT">
       <h2 id="updT">Обновления сайта</h2>
       <p class="muted">Ученики увидят уведомление «Сайт обновлён!» один раз для каждой новой версии. Номер версии должен быть больше предыдущего (например, 2.6).</p>

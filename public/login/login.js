@@ -20,6 +20,7 @@
   });
   if (params.get('tab') === 'code' || params.get('code')) show('f-reg');
   if (params.get('code')) $('#f-reg [name=code]').value = params.get('code');
+  if (params.get('ref')) $('#f-reg [name=ref]').value = params.get('ref').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
   const reasons = { blocked: 'Доступ к аккаунту заблокирован администратором. Обратитесь к куратору курса.', revoked: 'Доступ к курсу отозван. Обратитесь к администратору.', logout: 'Вы вышли из аккаунта.', not_configured: 'Платформа ещё не настроена. Администратору нужно добавить переменные SESSION_SECRET и ADMIN_PASSWORD в настройках Netlify (Site configuration → Environment variables) и перезапустить деплой.' };
   if (reasons[params.get('reason')]) { const r = $('#reason'); r.textContent = reasons[params.get('reason')]; r.hidden = false; if (params.get('reason') === 'logout') r.className = 'note okb'; }
 
@@ -34,7 +35,7 @@
     const msg = form.querySelector('.msg'), btn = form.querySelector('[type=submit]');
     msg.textContent = '';
     const data = Object.fromEntries(new FormData(form));
-    for (const [k, v] of Object.entries(data)) if (!String(v).trim()) { msg.textContent = 'Заполните все поля.'; form.querySelector(`[name=${k}]`).focus(); return; }
+    for (const [k, v] of Object.entries(data)) if (k !== 'ref' && !String(v).trim()) { msg.textContent = 'Заполните все поля.'; form.querySelector(`[name=${k}]`).focus(); return; }
     if (data.password && data.password.length < 8 && form.id !== 'f-login') { msg.textContent = 'Пароль должен быть не короче 8 символов.'; return; }
     btn.disabled = true;
     try {

@@ -24,7 +24,7 @@
     e.preventDefault();
     const msg = e.target.querySelector('.msg'); msg.textContent = '';
     const { res, d } = await api('/api/admin/login', { password: e.target.password.value });
-    if (res.ok && d.ok) { e.target.reset(); showApp(); load(); loadUpdates(); } else msg.textContent = d.message || 'Ошибка входа.';
+    if (res.ok && d.ok) { e.target.reset(); showApp(); load(); loadUpdates(); loadRefs(); } else msg.textContent = d.message || 'Ошибка входа.';
   });
   $('#logout').addEventListener('click', async () => { await api('/api/admin/logout', {}); showLogin(); });
   $('#reload').addEventListener('click', () => load());
@@ -102,7 +102,7 @@
     if (f.days === 'custom') f.days = f.customDays;
     const { res, d } = await api('/api/admin/codes', f);
     if (!res.ok) { msg.textContent = d.message || 'Ошибка'; return; }
-    clearForUser(); e.target.buyer.value = ''; e.target.contact.value = ''; e.target.note.value = '';
+    clearForUser(); e.target.buyer.value = ''; e.target.contact.value = ''; e.target.note.value = ''; e.target.ref.value = ''; e.target.price.value = ''; loadRefs();
     dialog(`<h2>Код${d.codes.length > 1 ? 'ы' : ''} создан${d.codes.length > 1 ? 'ы' : ''}</h2>
       <p class="muted">Передайте код покупателю. Активация: страница входа → «Активировать код». Код можно использовать только один раз.</p>
       <div class="codes">${d.codes.map((c) => `<div><code>${esc(c.code)}</code><button class="btn btn-ghost btn-sm" data-copy="${esc(c.code)}">Копировать</button></div>`).join('')}</div>
@@ -205,8 +205,49 @@
     await api('/api/admin/updates/delete', { version: b.dataset.delUpd }); loadUpdates();
   });
 
+
+  /* ───── Партнёрская программа ───── */
+  const RST = { pending: 'Ожидает проверки', ready: 'К выплате', paid: 'Выплачено', rejected: 'Отклонено' };
+  const SRC = { code: 'код привязан при выдаче', form: 'указан при регистрации', link: 'переход по ссылке', manual: 'вручную' };
+  const byn = (n) => (Math.round(n * 100) / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' BYN';
+  async function loadRefs() {
+    const { res, d } = await api('/api/admin/referrals');
+    if (!res.ok) return;
+    const f = $('#refSet');
+    if (!f.dataset.filled) { f.buyUrl.value = d.settings.buyUrl || ''; f.price.value = d.settings.price || ''; f.percent.value = d.settings.percent; f.holdDays.value = d.settings.holdDays; f.dataset.filled = '1'; }
+    $('#refSales').innerHTML = d.sales.length ? d.sales.map((x) => `<div class="row"><div><div class="top-line"><b>${esc(x.buyer?.name || '—')} <span class="muted">${esc(x.buyer?.email || '')}</span></b><span class="badge b-${x.state}">${RST[x.state]}</span></div>
+      <div class="meta"><span><i>Партнёр:</i> ${esc(x.partner?.name || '—')} (${esc(x.ref)})${x.partner?.email ? ' · ' + esc(x.partner.email) : ''}</span><span><i>Цена:</i> ${byn(x.price)}</span><span><i>Выплатить:</i> <b>${byn(x.reward)}</b> (${x.percent}%)</span><span><i>Дата:</i> ${date(x.createdAt)}</span><span><i>Как засчитано:</i> ${SRC[x.source] || x.source}</span>${x.state === 'pending' ? `<span><i>Проверка до:</i> ${date(x.holdUntil)}</span>` : ''}</div></div>
+      <div class="acts">${x.state !== 'paid' && x.state !== 'rejected' ? `<button class="btn btn-gold btn-sm" data-ref-act="paid" data-buyer="${esc(x.buyerId)}">Выплачено</button><button class="btn btn-ghost btn-sm" data-ref-act="reject" data-buyer="${esc(x.buyerId)}">Отклонить</button>` : `<button class="btn btn-ghost btn-sm" data-ref-act="restore" data-buyer="${esc(x.buyerId)}">Вернуть в ожидание</button>`}<button class="btn btn-ghost btn-sm" data-ref-act="delete" data-buyer="${esc(x.buyerId)}">Удалить</button></div></div>`).join('')
+      : '<div class="empty">Покупок по приглашениям пока нет.</div>';
+    $('#refPartners').innerHTML = d.partners.length ? d.partners.map((p) => `<div class="row"><div><div class="top-line"><b>${esc(p.name)} <span class="muted">${esc(p.email)}</span></b><code>${esc(p.ref)}</code></div>
+      <div class="meta"><span><i>Переходов:</i> ${p.visits} (уникальных ${p.uniq})</span><span><i>Купили:</i> ${p.buyers}</span><span><i>Начислено:</i> ${byn(p.earned)}</span><span><i>Выплачено:</i> ${byn(p.paid)}</span></div></div></div>`).join('')
+      : '<div class="empty">Ученики ещё не открывали свою партнёрскую ссылку.</div>';
+  }
+  $('#refSet').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = e.target.querySelector('.msg'); msg.className = 'msg wide'; msg.textContent = '';
+    const { res, d } = await api('/api/admin/referrals/settings', Object.fromEntries(new FormData(e.target)));
+    if (!res.ok) { msg.textContent = d.message || 'Ошибка'; return; }
+    msg.className = 'msg wide ok'; msg.textContent = 'Сохранено.';
+  });
+  $('#refAssign').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = e.target.querySelector('.msg'); msg.className = 'msg wide'; msg.textContent = '';
+    const { res, d } = await api('/api/admin/referrals/assign', Object.fromEntries(new FormData(e.target)));
+    if (!res.ok) { msg.textContent = d.message || 'Ошибка'; return; }
+    e.target.reset(); msg.className = 'msg wide ok'; msg.textContent = 'Засчитано партнёру.'; loadRefs();
+  });
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ref-act]'); if (!b) return;
+    const a = b.dataset.refAct;
+    if (a === 'delete' && !confirm('Удалить запись о покупке? Партнёр перестанет её видеть.')) return;
+    if (a === 'reject' && !confirm('Отклонить вознаграждение (например, клиент вернул деньги)?')) return;
+    const { res, d } = await api('/api/admin/referrals/action', { buyerId: b.dataset.buyer, action: a });
+    if (!res.ok) alert(d.message || 'Ошибка'); loadRefs();
+  });
+
   api('/api/admin/me').then(({ res, d }) => {
-    if (res.ok) { showApp(); load(); loadUpdates(); }
+    if (res.ok) { showApp(); load(); loadUpdates(); loadRefs(); }
     else { showLogin(); if (res.status === 503) $('#loginForm .msg').textContent = d.message; }
   });
 })();

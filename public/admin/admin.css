@@ -43,3 +43,5 @@
   .top .brand>span{display:none}
   .top .btn-sm{padding:0 10px}
 }
+.sub-h{font:700 15px var(--f-head);margin:20px 0 10px;color:var(--gold-2)}
+.b-pending{color:#e0b85a}.b-ready{color:#57c38a}.b-paid{color:#6fa8ff}.b-rejected{color:#e26464}

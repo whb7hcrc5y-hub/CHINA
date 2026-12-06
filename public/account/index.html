@@ -12,6 +12,19 @@
 <link rel="stylesheet" href="/shared/fx.css">
 <script src="/shared/fx.js" defer></script>
 <link rel="stylesheet" href="/shared/auth.css">
+<style>
+.ref .ref-btns{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.ref .ref-btns .btn{flex:1}
+.ref .small{font-size:13px}.ref-kv{grid-template-columns:1fr 1fr}.ref-kv div:first-child{grid-column:1/-1}
+.ref-h{font:700 15px var(--f-head);margin:18px 0 8px}
+.ref-sales{display:grid;gap:8px;margin-bottom:16px}
+.ref-sale{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;background:var(--surface-2);font-size:14px}
+.ref-sale small{display:block;color:var(--muted);font-size:12px}
+.ref-sale b{font:700 15px var(--f-head);white-space:nowrap}
+.ref-empty{padding:14px;border-radius:12px;background:var(--surface-2);color:var(--muted);font-size:14px;text-align:center}
+.b-pending{color:#e0b85a}.b-ready{color:#57c38a}.b-paid{color:#6fa8ff}.b-rejected{color:#e26464}
+.ref-how{margin-top:14px;font-size:14px;color:var(--text-2)}.ref-how summary{cursor:pointer;font-weight:700;color:var(--text)}.ref-how ol{padding-left:20px;display:grid;gap:6px;margin:10px 0 0}
+@media (min-width:600px){.ref-kv{grid-template-columns:repeat(4,1fr)}.ref-kv div:first-child{grid-column:auto}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -52,6 +65,36 @@
         <p class="msg" role="alert"></p>
         <button class="btn btn-ghost btn-block" type="submit">Сохранить пароль</button>
       </form>
+    </section>
+    <section class="panel ref" aria-labelledby="refT">
+      <h2 id="refT">Партнёрская программа</h2>
+      <p class="muted">Приглашайте друзей на курс и получайте <b id="refPct">10%</b> от стоимости каждого купленного по вашей ссылке курса. Ссылка ведёт к куратору в Telegram — там человек оплачивает курс.</p>
+      <div class="note" id="refOff" hidden>Партнёрская программа скоро заработает: куратор ещё не указал ссылку для покупки. Ссылку уже можно скопировать.</div>
+      <label class="f"><span>Ваша реферальная ссылка</span><input id="refLink" readonly value="Загрузка…"></label>
+      <div class="ref-btns"><button class="btn btn-gold" type="button" id="refCopy">Копировать ссылку</button><button class="btn btn-ghost" type="button" id="refShare" hidden>Поделиться</button></div>
+      <p class="muted small">Ваш код приглашения: <b id="refCode">—</b> — друг может назвать его куратору при покупке или ввести при регистрации.</p>
+      <div class="kv ref-kv">
+        <div><small>Переходов по ссылке</small><b id="refVisits">0</b></div>
+        <div><small>Купили курс</small><b id="refBuyers">0</b></div>
+        <div><small>Ожидает проверки</small><b id="refPending">0 BYN</b></div>
+        <div><small>К выплате</small><b id="refReady">0 BYN</b></div>
+        <div><small>Выплачено</small><b id="refPaid">0 BYN</b></div>
+      </div>
+      <h3 class="ref-h">Покупки по вашей ссылке</h3>
+      <div id="refSales" class="ref-sales"></div>
+      <form id="refCheck" novalidate>
+        <label class="f"><span>Проверить ссылку</span><input name="link" placeholder="Вставьте свою реферальную ссылку" autocapitalize="off" spellcheck="false" required></label>
+        <p class="msg" role="alert"></p>
+        <button class="btn btn-ghost btn-block" type="submit">Проверить, есть ли покупки</button>
+      </form>
+      <details class="ref-how"><summary>Как это работает</summary>
+        <ol>
+          <li>Отправьте ссылку другу. Переход по ссылке засчитывается в статистику, но <b>сам переход не оплачивается</b>.</li>
+          <li>Друг попадает к куратору в Telegram, оплачивает курс и получает код доступа.</li>
+          <li>Когда друг <b>активирует оплаченный код</b> и создаёт аккаунт — покупка появляется у вас со статусом «Ожидает проверки».</li>
+          <li>После периода проверки статус меняется на «К выплате». Куратор выплачивает вознаграждение и отмечает «Выплачено».</li>
+        </ol>
+      </details>
     </section>
     <section class="panel" aria-labelledby="exT">
       <h2 id="exT">Выход</h2>

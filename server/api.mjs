@@ -6,6 +6,7 @@ import { sha256hex } from './crypto.mjs';
 import { getRates, RatesError } from './rates.mjs';
 import { calculate, CalcError } from './calc.mjs';
 import { getDb } from './store.mjs';
+import * as R from './referral.mjs';
 
 const json = (status, body, cookies = []) => {
   const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
@@ -52,9 +53,17 @@ export default async function handler(req, context) {
     };
 
     /* ───── Ученик ───── */
+    // Реферальная ссылка: учитываем переход и ведём в Telegram для покупки
+    if (req.method === 'GET' && path.startsWith('r/')) {
+      const { owner, to } = await R.visit(path.slice(2), { ip, ua });
+      const cookies = owner ? [ck('cn_ref', owner.ref, 60 * 86400, { path: '/api' })] : [];
+      return redirect(to || '/login/', cookies);
+    }
     if (P('POST', 'register')) {
       await A.rateLimit('register', ip, 10, 3600);
       const { user, session } = await A.register(body, ua);
+      // покупка засчитывается партнёру только здесь — после активации оплаченного кода
+      try { await R.attribute(user, { formRef: body.ref, cookieRef: readCookie(req.headers.get('cookie'), 'cn_ref') }); } catch (e) { console.error('referral', e); }
       return json(200, { ok: true, user: A.publicUser(user), next: safeNext(body.next) }, await issue(user, session));
     }
     if (P('POST', 'login')) {
@@ -89,7 +98,7 @@ export default async function handler(req, context) {
     }
 
     // Дальше — только для вошедших
-    if (['me', 'redeem', 'password', 'video', 'rates', 'calc', 'updates'].includes(path)) {
+    if (['me', 'redeem', 'password', 'video', 'rates', 'calc', 'updates', 'referral', 'referral/check'].includes(path)) {
       const u = await A.sessionUser(sessionTok);
       if (!u) return json(401, { ok: false, error: 'auth', message: 'Войдите в аккаунт.' }, clearAll);
       const st = A.userState(u);
@@ -106,6 +115,15 @@ export default async function handler(req, context) {
         const fresh = await A.changePassword(u, body.current, body.next);
         const session = await A.createSession(fresh, ua); // остальные устройства выходят
         return json(200, { ok: true }, await issue(fresh, session));
+      }
+      if (P('GET', 'referral')) return json(200, { ok: true, ...(await R.partnerData(u, url.origin)) });
+      if (P('POST', 'referral/check')) {
+        await A.rateLimit('refcheck', u.id, 60, 3600);
+        const ref = R.refFromLink(body.link);
+        if (!ref) return json(400, { ok: false, error: 'bad_link', message: 'Вставьте реферальную ссылку целиком, например …/api/r/ABC123.' });
+        const data = await R.partnerData(u, url.origin);
+        if (ref !== data.ref) return json(403, { ok: false, error: 'not_yours', message: 'Это не ваша ссылка. Проверить можно только свою реферальную ссылку.' });
+        return json(200, { ok: true, ...data });
       }
       if (P('GET', 'updates')) return json(200, { ok: true, releases: await listReleases() });
       if (P('GET', 'rates') || P('POST', 'calc')) {
@@ -137,7 +155,16 @@ export default async function handler(req, context) {
       if (P('POST', 'admin/logout')) return json(200, { ok: true }, [ck(C.admin, '', 0, { path: '/api/admin', sameSite: 'Strict' })]);
       if (P('GET', 'admin/me')) return json(200, { ok: true });
       if (P('GET', 'admin/data')) return json(200, { ok: true, ...(await A.adminData()) });
-      if (P('POST', 'admin/codes')) return json(200, { ok: true, codes: await A.createCodes(body) });
+      if (P('POST', 'admin/codes')) {
+        await R.checkRef(body.ref);
+        const codes = await A.createCodes(body);
+        await R.bindCodes(codes, body.ref, body.price);
+        return json(200, { ok: true, codes });
+      }
+      if (P('GET', 'admin/referrals')) return json(200, { ok: true, ...(await R.adminReferrals()) });
+      if (P('POST', 'admin/referrals/settings')) return json(200, { ok: true, settings: await R.saveSettings(body) });
+      if (P('POST', 'admin/referrals/action')) return json(200, await R.adminSaleAction(body));
+      if (P('POST', 'admin/referrals/assign')) return json(200, await R.adminAssign(body));
       if (P('POST', 'admin/action')) return json(200, await A.adminAction(body));
       if (P('GET', 'admin/updates')) return json(200, { ok: true, releases: await listReleases() });
       if (P('POST', 'admin/updates')) return json(200, await saveRelease(body));
