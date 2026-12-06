@@ -455,6 +455,13 @@ const THEMES = [
   { id: 'ivory', name: 'Ivory', sub: 'крем · шампань', c: ['#f6f1e7', '#b08a45', '#211b12', '#e6dac4'] },
   { id: 'burgundy', name: 'Burgundy', sub: 'бордо · золото', c: ['#0d0507', '#cfa767', '#f6ece6', '#5c1424'] },
   { id: 'graphite', name: 'Graphite', sub: 'графит · серебро', c: ['#0e0f11', '#c9ced6', '#f3f4f6', '#2a2c30'] },
+  // Атмосферные темы — с анимированным фоном (/shared/fx.css, /shared/fx.js)
+  { id: 'chinese', fx: true, name: 'Chinese Style', sub: 'фонарики · фейерверки', c: ['#13070a', '#e4b35a', '#fdf3e4', '#a3161f'], pv: 'radial-gradient(70% 60% at 50% 0%,#a3161f,#13070a 70%)' },
+  { id: 'newyear', fx: true, name: 'New Year', sub: 'снег · огни', c: ['#06121f', '#ebc57c', '#f4f8fd', '#1d4a70'], pv: 'radial-gradient(70% 60% at 50% 0%,#1d4a70,#06121f 70%)' },
+  { id: 'cosmic', fx: true, name: 'Cosmic', sub: 'туманности · метеоры', c: ['#05040d', '#b9a6ff', '#f2f0ff', '#3c1b62'], pv: 'radial-gradient(40% 40% at 30% 40%,#5b3aa8,transparent 70%),radial-gradient(40% 40% at 75% 65%,#a0329a,transparent 70%),#05040d' },
+  { id: 'aurora', fx: true, name: 'Northern Lights', sub: 'северное сияние', c: ['#031216', '#62e6c2', '#effdfa', '#0b4c50'], pv: 'linear-gradient(100deg,transparent 15%,rgba(63,224,165,.7) 40%,rgba(70,189,230,.55) 60%,transparent 85%),#031216' },
+  { id: 'sakura', fx: true, name: 'Sakura', sub: 'лепестки · сад', c: ['#fbf3f4', '#b2546e', '#2b1a20', '#f2c3cf'], pv: 'radial-gradient(60% 60% at 100% 0%,#f2b3c4,#fbf3f4 70%)' },
+  { id: 'cyber', fx: true, name: 'Cyber China', sub: 'неон · технологии', c: ['#05060d', '#22e3f5', '#eef7ff', '#ff3d93'], pv: 'linear-gradient(rgba(34,227,245,.35) 1px,transparent 1px) 0 0/10px 10px,linear-gradient(90deg,rgba(255,61,147,.3) 1px,transparent 1px) 0 0/10px 10px,#05060d' },
 ];
 const settings = $('#settings');
 const curTheme = () => document.documentElement.getAttribute('data-theme') || 'midnight';
@@ -465,10 +472,13 @@ function setTheme(id) {
   renderThemes();
 }
 function renderThemes() {
-  $('#themes').innerHTML = THEMES.map((t) => `<button type="button" class="theme-card" role="radio" aria-checked="${curTheme() === t.id}" data-theme-id="${t.id}">
-    <span class="pv" style="background:${t.c[0]}"><i style="background:${t.c[2]}"></i><i style="background:${t.c[2]}"></i><em style="background:${t.c[1]}"></em><u style="background:${t.c[3]}"></u></span>
-    <b>${t.name}</b><small>${t.sub}</small></button>`).join('');
+  const card = (t) => `<button type="button" class="theme-card${t.fx ? ' fx' : ''}" role="radio" aria-checked="${curTheme() === t.id}" data-theme-id="${t.id}">
+    <span class="pv" style="background:${t.pv || t.c[0]}"><i style="background:${t.c[2]}"></i><i style="background:${t.c[2]}"></i><em style="background:${t.c[1]}"></em><u style="background:${t.c[3]}"></u></span>
+    <b>${t.name}</b><small>${t.sub}</small></button>`;
+  $('#themes').innerHTML = `<p class="themes-group">Атмосферные · с анимацией</p>${THEMES.filter((t) => t.fx).map(card).join('')}<p class="themes-group">Классические</p>${THEMES.filter((t) => !t.fx).map(card).join('')}`;
+  const sw = $('#fxEnabled'); if (sw) sw.checked = !window.CNFX || window.CNFX.enabled();
 }
+$('#fxEnabled')?.addEventListener('change', (e) => window.CNFX?.set(e.target.checked));
 $('#themes').addEventListener('click', (e) => { const b = e.target.closest('[data-theme-id]'); if (b) setTheme(b.dataset.themeId); });
 function renderProfile() {
   const el = $('#profile');

@@ -132,7 +132,7 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   const code = (await (await ctx.request.post(BASE + 'api/admin/codes', { data: { days: 30 } })).json()).codes[0].code;
   await ctx.request.post(BASE + 'api/register', { data: { code, name: 'Темы', email: 'themes@check.by', password: 'theme-pass-1' } });
   console.log('\n▶ темы');
-  for (const th of ['midnight', 'ivory', 'burgundy', 'graphite']) {
+  for (const th of ['midnight', 'ivory', 'burgundy', 'graphite', 'chinese', 'newyear', 'cosmic', 'aurora', 'sakura', 'cyber']) {
     await p.goto(BASE + '#/lesson/2', { waitUntil: 'networkidle' });
     await p.evaluate((t) => { localStorage.setItem('cn-theme', t); }, th);
     await p.reload({ waitUntil: 'networkidle' });

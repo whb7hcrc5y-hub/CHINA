@@ -86,3 +86,135 @@
   --city-1:#141518; --city-2:#17181b; --city-3:#1a1c1f; --crane:#2a2d32; --window:#e8ecf2;
   --road-1:#151619; --road-2:#0b0c0e;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   АТМОСФЕРНЫЕ ТЕМЫ (с анимированным фоном — см. /shared/fx.css и /shared/fx.js)
+   Chinese Style · New Year · Cosmic · Northern Lights · Sakura · Cyber China
+   ═══════════════════════════════════════════════════════════ */
+[data-theme="chinese"]{
+  color-scheme:dark;
+  --bg:#13070a; --bg-2:#1a090d; --surface:#200b10; --surface-2:#2b0f17; --surface-3:#3a1520;
+  --line:rgba(243,200,120,.13); --line-2:rgba(243,200,120,.24); --line-rgb:243,200,120;
+  --text:#fdf3e4; --text-2:#ead6c2; --muted:#bea08c;
+  --gold:#e4b35a; --gold-2:#f6d590; --gold-3:#fff2cc; --gold-rgb:228,179,90;
+  --gold-grad:linear-gradient(180deg,#f9e0a0,#d69a38); --on-gold:#2a1205;
+  --title-grad:linear-gradient(180deg,#fff6df 20%,#f2c46b);
+  --bord:#a3161f; --bord-2:#e0333a; --bord-rgb:163,22,31; --bord2-rgb:224,51,58; --navy-rgb:120,20,30;
+  --bg-rgb:19,7,10; --panel-rgb:32,11,16; --shade-rgb:6,1,2;
+  --deep-1:#3d0c15; --deep-2:#170709; --hero-bg:#12060a; --mark-bg:linear-gradient(145deg,#7a1018,#2a070c);
+  --chip-bg:#0a0203; --chip-text:#fff; --tip-bg:#fbeacb; --tip-text:#2a1205;
+  --ok-text:#cbeed7; --bad-text:#ffb8b0; --info-text:#f6d590; --info:#f0b85a;
+  --shadow:0 24px 60px -24px rgba(0,0,0,.8);
+  --map-bg:#100406; --map-sea-1:#260810; --map-sea-2:#0c0304; --map-land:#2a0e14; --map-cn:#7a1420; --map-ru:#33141b; --map-kz:#36161e; --map-mn:#2e1219; --map-by:#6a4a1c; --map-dot:#190709; --map-text:#f3e0cf; --map-grat:rgba(243,200,120,.05);
+  --sky-0:#120307; --sky-1:#2c0710; --sky-2:#561019; --sky-3:#9a2420; --sky-4:#12060a;
+  --haze-1:#ffbf55; --haze-2:#e0333a; --cloud:#6a2424; --star:#ffe7b0;
+  --city-1:#24090f; --city-2:#2b0b12; --city-3:#320d15; --crane:#4a1a1f; --window:#ffcf73;
+  --road-1:#1c0a0d; --road-2:#12060a;
+  --fx-1:#ffcf73; --fx-2:#ff5a45; --fx-glow:rgba(255,190,90,.45);
+}
+[data-theme="newyear"]{
+  color-scheme:dark;
+  --bg:#06121f; --bg-2:#0a1828; --surface:#0d1d30; --surface-2:#12273e; --surface-3:#1a3552;
+  --line:rgba(214,232,255,.12); --line-2:rgba(214,232,255,.22); --line-rgb:214,232,255;
+  --text:#f4f8fd; --text-2:#cbd8e6; --muted:#93a7bc;
+  --gold:#ebc57c; --gold-2:#f7e0af; --gold-3:#fff6e0; --gold-rgb:235,197,124;
+  --gold-grad:linear-gradient(180deg,#fbe8bc,#dcaa52); --on-gold:#1f1606;
+  --title-grad:linear-gradient(180deg,#ffffff 25%,#cfe4ff);
+  --bord:#a01c34; --bord-2:#d9344f; --bord-rgb:160,28,52; --bord2-rgb:217,52,79; --navy-rgb:20,55,95;
+  --bg-rgb:6,18,31; --panel-rgb:13,29,48; --shade-rgb:2,6,12;
+  --deep-1:#103152; --deep-2:#081626; --hero-bg:#051220; --mark-bg:linear-gradient(145deg,#173d63,#071423);
+  --chip-bg:#020810; --chip-text:#fff; --tip-bg:#eef5ff; --tip-text:#0c1a2a;
+  --ok-text:#c6ecd6; --bad-text:#ffb9c3; --info-text:#cfe4ff;
+  --shadow:0 24px 60px -24px rgba(0,0,0,.75);
+  --map-bg:#051020; --map-sea-1:#0b2238; --map-sea-2:#040c18; --map-land:#122a40; --map-cn:#3c2236; --map-ru:#163452; --map-kz:#183756; --map-mn:#152f4a; --map-by:#5a4a24; --map-dot:#0a1828; --map-text:#e3eefb; --map-grat:rgba(214,232,255,.06);
+  --sky-0:#020914; --sky-1:#081d35; --sky-2:#103252; --sky-3:#1d4a70; --sky-4:#051220;
+  --haze-1:#ffd98a; --haze-2:#5fb0ff; --cloud:#38587a; --star:#ffffff;
+  --city-1:#0a1a2c; --city-2:#0c1e33; --city-3:#0e2238; --crane:#1d3552; --window:#ffe3a0;
+  --road-1:#0d1d2e; --road-2:#051220;
+  --fx-1:#ffffff; --fx-2:#ffd98a; --fx-glow:rgba(170,215,255,.4);
+}
+[data-theme="cosmic"]{
+  color-scheme:dark;
+  --bg:#05040d; --bg-2:#09071a; --surface:#0e0b20; --surface-2:#151130; --surface-3:#1f1945;
+  --line:rgba(205,195,255,.12); --line-2:rgba(205,195,255,.22); --line-rgb:205,195,255;
+  --text:#f2f0ff; --text-2:#cdc8ec; --muted:#9a95c0;
+  --gold:#b9a6ff; --gold-2:#ddd3ff; --gold-3:#ffffff; --gold-rgb:185,166,255;
+  --gold-grad:linear-gradient(180deg,#e6defe,#9a82ff); --on-gold:#150b34;
+  --title-grad:linear-gradient(180deg,#ffffff 20%,#c9b8ff);
+  --bord:#5c2a8a; --bord-2:#d24ee0; --bord-rgb:92,42,138; --bord2-rgb:210,78,224; --navy-rgb:40,30,110;
+  --bg-rgb:5,4,13; --panel-rgb:14,11,32; --shade-rgb:1,0,5;
+  --deep-1:#1c1347; --deep-2:#08061a; --hero-bg:#04030c; --mark-bg:linear-gradient(145deg,#2a1d66,#0a0720);
+  --chip-bg:#020108; --chip-text:#fff; --tip-bg:#efeaff; --tip-text:#150b34;
+  --ok-text:#c9f0dc; --bad-text:#ffc0d4; --info-text:#d9ceff; --info:#a68cff;
+  --shadow:0 24px 60px -24px rgba(0,0,0,.85);
+  --map-bg:#04030c; --map-sea-1:#110c2e; --map-sea-2:#030209; --map-land:#171236; --map-cn:#3e1a5c; --map-ru:#1d1a48; --map-kz:#201b4c; --map-mn:#1b1742; --map-by:#4e3a6e; --map-dot:#0b0820; --map-text:#e8e4ff; --map-grat:rgba(205,195,255,.06);
+  --sky-0:#020108; --sky-1:#0b0628; --sky-2:#1d1048; --sky-3:#3c1b62; --sky-4:#04030c;
+  --haze-1:#8a6bff; --haze-2:#ff4fd8; --cloud:#2c2160; --star:#ffffff;
+  --city-1:#0a0720; --city-2:#0c0926; --city-3:#0e0a2c; --crane:#221a4a; --window:#c9b8ff;
+  --road-1:#0b0820; --road-2:#04030c;
+  --fx-1:#ffffff; --fx-2:#b9a6ff; --fx-glow:rgba(160,130,255,.45);
+}
+[data-theme="aurora"]{
+  color-scheme:dark;
+  --bg:#031216; --bg-2:#05191e; --surface:#082025; --surface-2:#0c2a31; --surface-3:#123840;
+  --line:rgba(170,255,230,.11); --line-2:rgba(170,255,230,.21); --line-rgb:170,255,230;
+  --text:#effdfa; --text-2:#c4e4df; --muted:#89aea9;
+  --gold:#62e6c2; --gold-2:#aef5e2; --gold-3:#ebfff9; --gold-rgb:98,230,194;
+  --gold-grad:linear-gradient(180deg,#bdf9e8,#3fcfa6); --on-gold:#032219;
+  --title-grad:linear-gradient(180deg,#ffffff 20%,#9ff2dc);
+  --bord:#1d6f8a; --bord-2:#46bde6; --bord-rgb:29,111,138; --bord2-rgb:70,189,230; --navy-rgb:10,70,80;
+  --bg-rgb:3,18,22; --panel-rgb:8,32,37; --shade-rgb:0,5,7;
+  --deep-1:#0b3a40; --deep-2:#041519; --hero-bg:#021014; --mark-bg:linear-gradient(145deg,#0e4a50,#03151a);
+  --chip-bg:#000a0c; --chip-text:#fff; --tip-bg:#e6fbf5; --tip-text:#032219;
+  --ok-text:#c3f4dd; --bad-text:#ffbcbc; --info-text:#b8ecff; --info:#5cc8f0;
+  --shadow:0 24px 60px -24px rgba(0,0,0,.8);
+  --map-bg:#021014; --map-sea-1:#062a30; --map-sea-2:#010a0c; --map-land:#0b2c33; --map-cn:#1b4a4a; --map-ru:#0d3a42; --map-kz:#0f3e46; --map-mn:#0c363d; --map-by:#3a5a3a; --map-dot:#05191e; --map-text:#e1fbf5; --map-grat:rgba(170,255,230,.05);
+  --sky-0:#010609; --sky-1:#032026; --sky-2:#06363d; --sky-3:#0b4c50; --sky-4:#021014;
+  --haze-1:#3fe0a5; --haze-2:#3fa9f5; --cloud:#174a50; --star:#e8fffa;
+  --city-1:#04161a; --city-2:#051a1f; --city-3:#061e24; --crane:#0f3438; --window:#9ff2dc;
+  --road-1:#06181c; --road-2:#021014;
+  --fx-1:#e8fffa; --fx-2:#62e6c2; --fx-glow:rgba(98,230,194,.4);
+}
+[data-theme="sakura"]{
+  color-scheme:light;
+  --bg:#fbf3f4; --bg-2:#f6e9ec; --surface:#fffafb; --surface-2:#f8ebee; --surface-3:#efd7dd;
+  --line:rgba(130,60,80,.13); --line-2:rgba(130,60,80,.24); --line-rgb:130,60,80;
+  --text:#2b1a20; --text-2:#4f3a41; --muted:#6b5660;
+  --gold:#b2546e; --gold-2:#943e59; --gold-3:#6e2a40; --gold-rgb:178,84,110;
+  --gold-grad:linear-gradient(180deg,#f8d3dc,#e597ab); --on-gold:#3a0d1c;
+  --title-grad:linear-gradient(180deg,#2b1a20 30%,#94405a);
+  --bord:#8c2a46; --bord-2:#b2546e; --bord-rgb:200,120,140; --bord2-rgb:178,84,110; --navy-rgb:235,200,210;
+  --bg-rgb:251,243,244; --panel-rgb:255,250,251; --shade-rgb:60,20,35;
+  --deep-1:#fff6f8; --deep-2:#f6e4e9; --hero-bg:#fbeef1; --mark-bg:linear-gradient(145deg,#fff8fa,#f3d6de);
+  --chip-bg:#2b1a20; --chip-text:#fff; --tip-bg:#2b1a20; --tip-text:#fdf2f5;
+  --ok:#2f8a5b; --danger:#b53a3a; --info:#8c4a9e;
+  --ok-text:#1f5c3c; --bad-text:#8f2a2a; --info-text:#5e2f6e;
+  --shadow:0 24px 50px -28px rgba(120,40,70,.4);
+  --map-bg:#f6e6ea; --map-sea-1:#f1dbe1; --map-sea-2:#e7cbd3; --map-land:#fff7f9; --map-cn:#f2c3cf; --map-ru:#f5e7ea; --map-kz:#f7ebee; --map-mn:#f8eef0; --map-by:#ecd3a4; --map-dot:#fffafb; --map-text:#3e2a31; --map-grat:rgba(130,60,80,.07);
+  --sky-0:#fde9ef; --sky-1:#fadbe4; --sky-2:#f5c8d5; --sky-3:#ecb3c4; --sky-4:#fbeef1;
+  --haze-1:#ffd6e0; --haze-2:#f29bb4; --cloud:#ffffff; --star:#fff;
+  --city-1:#e9c7d1; --city-2:#dfb7c3; --city-3:#d7acb9; --crane:#c99aa9; --window:#fff4f7;
+  --road-1:#dcb6c2; --road-2:#c9a0ae;
+  --fx-1:#f7b6c8; --fx-2:#fde3ea; --fx-glow:rgba(229,151,171,.5);
+}
+[data-theme="cyber"]{
+  color-scheme:dark;
+  --bg:#05060d; --bg-2:#080a16; --surface:#0b0e1d; --surface-2:#10152b; --surface-3:#182042;
+  --line:rgba(140,240,255,.12); --line-2:rgba(140,240,255,.24); --line-rgb:140,240,255;
+  --text:#eef7ff; --text-2:#c0d1ea; --muted:#8597b6;
+  --gold:#22e3f5; --gold-2:#9af4ff; --gold-3:#e6fdff; --gold-rgb:34,227,245;
+  --gold-grad:linear-gradient(180deg,#9ff6ff,#11b9dd); --on-gold:#00161d;
+  --title-grad:linear-gradient(180deg,#ffffff 20%,#7ff0ff);
+  --bord:#b0125f; --bord-2:#ff3d93; --bord-rgb:176,18,95; --bord2-rgb:255,61,147; --navy-rgb:30,20,80;
+  --bg-rgb:5,6,13; --panel-rgb:11,14,29; --shade-rgb:0,0,4;
+  --deep-1:#141a42; --deep-2:#070914; --hero-bg:#04050c; --mark-bg:linear-gradient(145deg,#1a1f4a,#05060f);
+  --chip-bg:#000; --chip-text:#9af4ff; --tip-bg:#e6fdff; --tip-text:#00161d;
+  --ok-text:#b8f7d8; --bad-text:#ffb3d2; --info-text:#9af4ff;
+  --shadow:0 24px 60px -24px rgba(0,0,0,.85);
+  --map-bg:#04050c; --map-sea-1:#0c1030; --map-sea-2:#02030a; --map-land:#10142e; --map-cn:#3e0f3a; --map-ru:#131a40; --map-kz:#151c44; --map-mn:#12183a; --map-by:#3a3a10; --map-dot:#080a16; --map-text:#dff8ff; --map-grat:rgba(34,227,245,.08);
+  --sky-0:#020208; --sky-1:#0a0822; --sky-2:#1a0b3c; --sky-3:#3c0c4c; --sky-4:#04050c;
+  --haze-1:#22e3f5; --haze-2:#ff3d93; --cloud:#24184a; --star:#9af4ff;
+  --city-1:#080a1a; --city-2:#0a0c20; --city-3:#0c0e26; --crane:#1a1d44; --window:#22e3f5;
+  --road-1:#090b18; --road-2:#04050c;
+  --fx-1:#22e3f5; --fx-2:#ff3d93; --fx-glow:rgba(34,227,245,.45);
+}

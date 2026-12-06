@@ -13,6 +13,7 @@
 <script src="/shared/theme.js"></script>
 <link rel="stylesheet" href="/shared/fonts.css">
 <link rel="stylesheet" href="/shared/themes.css">
+<link rel="stylesheet" href="/shared/fx.css">
 <link rel="stylesheet" href="/assets/css/app.css">
 <link rel="stylesheet" href="/assets/css/memo.css">
 <link rel="modulepreload" href="/assets/js/app.js">
@@ -105,6 +106,7 @@
       <section class="set-sec" aria-labelledby="sTheme">
         <h3 id="sTheme">Оформление</h3>
         <div class="themes" role="radiogroup" aria-labelledby="sTheme" id="themes"></div>
+        <label class="switch fx-switch"><input type="checkbox" id="fxEnabled" checked><span class="sw" aria-hidden="true"></span><span><b>Анимации темы</b><small>Снег, лепестки, сияние и другие эффекты атмосферных тем. Выключите, если телефон работает медленно.</small></span></label>
       </section>
       <section class="set-sec" aria-labelledby="sMus">
         <h3 id="sMus">Музыка</h3>
@@ -123,6 +125,7 @@
 <button class="to-top" id="toTop" type="button" aria-label="Наверх"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
 <noscript><p style="padding:24px;color:#fff">Для работы учебного кабинета включите JavaScript.</p></noscript>
+<script src="/shared/fx.js" defer></script>
 <script type="module" src="/assets/js/app.js"></script>
 </body>
 </html>

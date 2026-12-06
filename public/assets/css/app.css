@@ -641,6 +641,10 @@ svg[viewBox="0 0 24 24"]{fill:none;stroke:currentColor;stroke-width:1.8;stroke-l
 .theme-card .pv u{position:absolute;right:8px;top:8px;bottom:8px;width:22%;border-radius:6px}
 .theme-card b{display:block;font:700 14px var(--f-head);color:var(--text)}
 .theme-card small{color:var(--muted);font-size:12px}
+.themes-group{grid-column:1/-1;margin:6px 0 -2px;font:700 11.5px var(--f-head);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.themes-group:first-child{margin-top:0}
+.theme-card.fx .pv::after{content:"✦";position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;opacity:.85;text-shadow:0 0 6px rgba(255,255,255,.8)}
+.fx-switch{margin-top:14px}
 .theme-card[aria-checked=true]::after{content:"✓";position:absolute;right:10px;bottom:10px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--on-gold);font:800 11px var(--f-head)}
 .switch{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:start;cursor:pointer;margin-bottom:12px}
 .switch input{position:absolute;opacity:0}

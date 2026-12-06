@@ -1,0 +1,151 @@
+/* ═══════════════════════════════════════════════════════════
+   Анимированные эффекты атмосферных тем (Chinese Style, New Year, Cosmic,
+   Northern Lights, Sakura, Cyber China).
+   • .fx-bg — фоновый слой ПОД содержимым (градиенты, сияние, сетка).
+   • canvas.fx-canvas — лёгкие частицы ПОВЕРХ содержимого, не перехватывают нажатия.
+   • html[data-fx] — эффекты включены (атмосферная тема + не выключены в настройках
+     + не включён Reduce Motion). Классические темы не затрагиваются.
+   ═══════════════════════════════════════════════════════════ */
+
+.fx-bg,.fx-canvas{position:fixed;inset:0;pointer-events:none}
+.fx-bg{z-index:0;overflow:hidden;display:none}
+.fx-bg i{position:absolute;display:block}
+.fx-canvas{z-index:40;display:none;width:100vw;height:100vh}
+html[data-fx] .fx-bg,html[data-fx] .fx-canvas{display:block}
+/* Содержимое — над фоновым слоем */
+html[data-fx] #view,html[data-fx] .wrap,html[data-fx] .center{position:relative;z-index:1}
+html[data-fx] body{background:var(--bg)}
+
+/* ───────── Chinese Style ───────── */
+[data-theme="chinese"] .fx-bg{background:
+  radial-gradient(70% 45% at 50% -8%,rgba(224,51,58,.38),transparent 70%),
+  radial-gradient(45% 35% at 100% 100%,rgba(228,179,90,.12),transparent 70%),
+  radial-gradient(40% 30% at 0% 80%,rgba(163,22,31,.25),transparent 70%)}
+[data-theme="chinese"] .fx-l1{inset:-10%;opacity:.07;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' fill='none' stroke='%23f3c878' stroke-width='2'%3E%3Cpath d='M20 90c0-14 12-24 26-20 4-14 22-18 32-8 10-8 26-2 26 12 12 0 18 14 10 22H30c-8 0-12-4-10-6z'/%3E%3Cpath d='M44 78c6-6 16-4 18 4M78 68c6-4 14 0 14 8'/%3E%3Cpath d='M140 40c0-10 9-17 19-14 3-10 16-13 23-6 7-6 19-1 19 9 9 0 13 10 7 16h-60c-6 0-9-3-8-5z'/%3E%3C/svg%3E") 0 0/240px 160px;
+  animation:fxDrift 90s linear infinite}
+[data-theme="chinese"] .fx-l2{left:-20%;right:-20%;top:-30%;height:70%;background:radial-gradient(50% 50% at 50% 50%,rgba(255,191,85,.16),transparent 70%);animation:fxBreath 9s ease-in-out infinite}
+/* Фонарики на главном экране */
+html[data-fx][data-theme="chinese"] .hero::before,html[data-fx][data-theme="chinese"] .hero::after{
+  content:"";position:absolute;top:calc(var(--top-h) - 6px);width:56px;height:112px;z-index:3;pointer-events:none;transform-origin:50% 0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 112'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='45%25' r='60%25'%3E%3Cstop offset='0' stop-color='%23ff8a5c'/%3E%3Cstop offset='.55' stop-color='%23d8222a'/%3E%3Cstop offset='1' stop-color='%237a0d12'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M28 0v18' stroke='%23e4b35a' stroke-width='1.5'/%3E%3Crect x='16' y='16' width='24' height='7' rx='2' fill='%23e4b35a'/%3E%3Cellipse cx='28' cy='46' rx='24' ry='25' fill='url(%23g)'/%3E%3Cpath d='M28 21v50M16 24c-6 14-6 30 0 44M40 24c6 14 6 30 0 44' stroke='%23f6c26b' stroke-opacity='.45' fill='none'/%3E%3Crect x='16' y='69' width='24' height='7' rx='2' fill='%23e4b35a'/%3E%3Cpath d='M22 76v26M28 76v32M34 76v26' stroke='%23e4b35a' stroke-width='1.6'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 0 14px rgba(255,90,60,.55));animation:fxSway 5.5s ease-in-out infinite}
+html[data-fx][data-theme="chinese"] .hero::before{left:6%}
+html[data-fx][data-theme="chinese"] .hero::after{right:6%;width:46px;height:94px;animation-delay:-2.2s;animation-duration:6.2s}
+
+/* ───────── New Year ───────── */
+[data-theme="newyear"] .fx-bg{background:radial-gradient(80% 50% at 50% -10%,rgba(95,176,255,.22),transparent 70%),linear-gradient(180deg,transparent 70%,rgba(214,232,255,.05))}
+[data-theme="newyear"] .fx-l1{inset:0;background:
+  radial-gradient(6px 6px at 12% 22%,rgba(255,217,138,.55),transparent),radial-gradient(9px 9px at 82% 14%,rgba(255,217,138,.4),transparent),
+  radial-gradient(7px 7px at 66% 38%,rgba(150,205,255,.45),transparent),radial-gradient(10px 10px at 28% 64%,rgba(255,120,140,.3),transparent),
+  radial-gradient(8px 8px at 90% 72%,rgba(255,217,138,.4),transparent),radial-gradient(6px 6px at 46% 86%,rgba(150,205,255,.4),transparent);
+  animation:fxTwinkle 4.5s ease-in-out infinite}
+[data-theme="newyear"] .fx-l2{inset:0;background:radial-gradient(5px 5px at 36% 12%,rgba(255,255,255,.5),transparent),radial-gradient(7px 7px at 74% 56%,rgba(255,217,138,.45),transparent),radial-gradient(6px 6px at 8% 46%,rgba(150,205,255,.45),transparent),radial-gradient(8px 8px at 58% 76%,rgba(255,217,138,.35),transparent);animation:fxTwinkle 5.5s ease-in-out -2.5s infinite}
+/* Гирлянда на главном экране */
+html[data-fx][data-theme="newyear"] .hero::before{content:"";position:absolute;left:0;right:0;top:calc(var(--top-h) + 4px);height:22px;z-index:3;pointer-events:none;
+  background:radial-gradient(circle at 50% 70%,#ffd98a 0 3px,rgba(255,217,138,.35) 4px,transparent 9px) 0 0/44px 22px repeat-x,
+  radial-gradient(circle at 50% 70%,#ff7a8c 0 3px,rgba(255,122,140,.3) 4px,transparent 9px) 22px 0/44px 22px repeat-x;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  animation:fxGarland 1.8s steps(2) infinite}
+
+/* ───────── Cosmic ───────── */
+[data-theme="cosmic"] .fx-bg{background:#05040d}
+[data-theme="cosmic"] .fx-l1{inset:0;opacity:.85;background:
+  radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#cdbfff,transparent),
+  radial-gradient(1.5px 1.5px at 60px 150px,#fff,transparent),radial-gradient(1px 1px at 170px 190px,#fff,transparent),
+  radial-gradient(1px 1px at 90px 210px,#bcd0ff,transparent),radial-gradient(1.2px 1.2px at 200px 40px,#fff,transparent);
+  background-size:230px 230px;animation:fxTwinkle 6s ease-in-out infinite}
+[data-theme="cosmic"] .fx-l2{inset:0;opacity:.6;background:radial-gradient(1.3px 1.3px at 50px 90px,#fff,transparent),radial-gradient(1px 1px at 140px 20px,#e3d9ff,transparent),radial-gradient(1px 1px at 300px 170px,#fff,transparent);background-size:340px 300px;animation:fxTwinkle 8s ease-in-out -3s infinite}
+[data-theme="cosmic"] .fx-l3{left:-30%;top:-30%;width:160%;height:160%;
+  background:radial-gradient(30% 22% at 30% 35%,rgba(138,107,255,.28),transparent 70%),radial-gradient(26% 20% at 72% 60%,rgba(255,79,216,.18),transparent 70%),radial-gradient(34% 26% at 55% 80%,rgba(70,120,255,.16),transparent 70%);
+  animation:fxNebula 80s linear infinite}
+
+/* ───────── Northern Lights ───────── */
+[data-theme="aurora"] .fx-bg{background:linear-gradient(180deg,#010a0d,#031216 60%)}
+[data-theme="aurora"] .fx-l1{inset:0;opacity:.6;background:radial-gradient(1px 1px at 30px 40px,#e8fffa,transparent),radial-gradient(1px 1px at 150px 110px,#fff,transparent),radial-gradient(1.2px 1.2px at 90px 190px,#cffff2,transparent);background-size:240px 240px;animation:fxTwinkle 7s ease-in-out infinite}
+[data-theme="aurora"] .fx-l2,[data-theme="aurora"] .fx-l3{left:-25%;width:150%;top:-6%;height:62%;mix-blend-mode:screen;transform-origin:50% 0;
+  background:linear-gradient(100deg,transparent 8%,rgba(63,224,165,.0) 14%,rgba(63,224,165,.42) 30%,rgba(70,200,240,.30) 46%,rgba(120,255,200,.36) 60%,rgba(63,169,245,.0) 78%,transparent 90%);
+  -webkit-mask:linear-gradient(180deg,transparent,#000 25%,#000 55%,transparent);mask:linear-gradient(180deg,transparent,#000 25%,#000 55%,transparent);
+  animation:fxAurora 16s ease-in-out infinite alternate}
+[data-theme="aurora"] .fx-l3{top:4%;height:52%;opacity:.7;
+  background:linear-gradient(80deg,transparent 12%,rgba(70,189,230,.30) 32%,rgba(140,110,255,.22) 48%,rgba(63,224,165,.34) 64%,transparent 86%);
+  animation-duration:22s;animation-delay:-7s}
+
+/* ───────── Sakura ───────── */
+[data-theme="sakura"] .fx-bg{background:radial-gradient(60% 45% at 100% 0%,rgba(242,155,180,.22),transparent 70%),radial-gradient(50% 40% at 0% 100%,rgba(255,214,224,.35),transparent 70%)}
+[data-theme="sakura"] .fx-l1{right:-20px;top:calc(var(--top-h) - 8px);width:min(420px,70vw);height:220px;opacity:.55;transform-origin:100% 0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 220' fill='none'%3E%3Cpath d='M420 6C330 18 260 40 200 84c-40 30-70 70-110 96M300 34c-10 30-6 56 10 80M220 74c-28 4-52 18-70 40M150 120c4 26 0 48-14 66' stroke='%237a4a52' stroke-width='5' stroke-linecap='round'/%3E%3Cg fill='%23f6b8c8'%3E%3Ccircle cx='300' cy='32' r='9'/%3E%3Ccircle cx='312' cy='112' r='8'/%3E%3Ccircle cx='224' cy='74' r='9'/%3E%3Ccircle cx='150' cy='116' r='8'/%3E%3Ccircle cx='136' cy='184' r='7'/%3E%3Ccircle cx='92' cy='178' r='8'/%3E%3Ccircle cx='360' cy='16' r='7'/%3E%3C/g%3E%3Cg fill='%23fde3ea'%3E%3Ccircle cx='296' cy='28' r='3.5'/%3E%3Ccircle cx='220' cy='70' r='3.5'/%3E%3Ccircle cx='146' cy='112' r='3'/%3E%3Ccircle cx='308' cy='108' r='3'/%3E%3C/g%3E%3C/svg%3E") right top/contain no-repeat;
+  animation:fxBranch 9s ease-in-out infinite}
+[data-theme="sakura"] .fx-l2{inset:0;background:radial-gradient(40% 30% at 70% 30%,rgba(255,255,255,.5),transparent 70%);animation:fxBreath 12s ease-in-out infinite}
+
+/* ───────── Cyber China ───────── */
+[data-theme="cyber"] .fx-bg{background:radial-gradient(60% 40% at 15% 0%,rgba(255,61,147,.18),transparent 70%),radial-gradient(60% 40% at 90% 10%,rgba(34,227,245,.16),transparent 70%),#05060d}
+[data-theme="cyber"] .fx-l1{left:-50%;right:-50%;bottom:-6%;height:46%;opacity:.38;transform:perspective(420px) rotateX(62deg);transform-origin:50% 100%;
+  background:linear-gradient(rgba(34,227,245,.55) 1px,transparent 1px) 0 0/60px 60px,linear-gradient(90deg,rgba(255,61,147,.45) 1px,transparent 1px) 0 0/60px 60px;
+  -webkit-mask:linear-gradient(180deg,transparent,#000 60%);mask:linear-gradient(180deg,transparent,#000 60%);
+  animation:fxGrid 2.6s linear infinite}
+[data-theme="cyber"] .fx-l2{left:0;right:0;height:2px;top:0;background:linear-gradient(90deg,transparent,rgba(34,227,245,.8),rgba(255,61,147,.8),transparent);box-shadow:0 0 18px rgba(34,227,245,.6);opacity:.5;animation:fxScan 7s linear infinite}
+[data-theme="cyber"] .fx-l3{inset:0;opacity:.05;background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+
+/* Главный экран: небо сцены полупрозрачное — сквозь него видны эффекты темы (грузовик и город остаются) */
+html[data-fx] .hero{background:transparent}
+html[data-fx] .hero-scene rect[fill="url(#sky)"]{opacity:.5}
+html[data-fx][data-theme="sakura"] .hero-scene rect[fill="url(#sky)"]{opacity:.75}
+
+/* ───────── Анимации интерфейса в атмосферных темах ───────── */
+/* Переходы между разделами — у каждой темы свой характер */
+html[data-fx][data-theme="chinese"] .view-enter{animation:fxInRise .65s var(--ease) both}
+html[data-fx][data-theme="newyear"] .view-enter{animation:fxInDrop .6s var(--ease) both}
+html[data-fx][data-theme="cosmic"] .view-enter{animation:fxInZoom .7s var(--ease) both}
+html[data-fx][data-theme="aurora"] .view-enter{animation:fxInSlide .7s var(--ease) both}
+html[data-fx][data-theme="sakura"] .view-enter{animation:fxInPetal .7s var(--ease) both}
+html[data-fx][data-theme="cyber"] .view-enter{animation:fxInScan .55s cubic-bezier(.2,.9,.2,1) both}
+
+/* Карточки уроков и памяток: свечение темы и «блик» при наведении */
+html[data-fx] .lcard::after,html[data-fx] .memo-link::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%) -120% 0/250% 100% no-repeat;transition:background-position .9s var(--ease)}
+html[data-fx] .memo-link{position:relative;overflow:hidden}
+html[data-fx] .lcard:hover::after,html[data-fx] .memo-link:hover::after{background-position:120% 0}
+html[data-fx] .lcard:hover,html[data-fx] .memo-link:hover{box-shadow:0 0 0 1px var(--fx-glow),0 22px 50px -24px var(--fx-glow)}
+html[data-fx] .continue,html[data-fx] .finish,html[data-fx] .summary{box-shadow:0 0 0 1px rgba(var(--gold-rgb),.12),0 0 60px -30px var(--fx-glow)}
+
+/* Прогресс обучения: «живая» полоса */
+html[data-fx] .tp-bar i,html[data-fx] .cl-bar i,html[data-fx] .slider-fill{background:linear-gradient(90deg,var(--gold),var(--gold-2),var(--gold)) 0 0/200% 100%;animation:fxShimmer 3.2s linear infinite}
+html[data-fx] .ring{box-shadow:0 0 0 0 var(--fx-glow);animation:fxPulse 3.4s ease-in-out infinite}
+html[data-fx] .badge.done{box-shadow:0 0 16px -4px rgba(87,195,138,.6)}
+
+/* Учебные материалы: мягкое свечение акцентных блоков */
+html[data-fx] .vpanel,html[data-fx] .memo-cta{box-shadow:0 0 50px -30px var(--fx-glow)}
+html[data-fx][data-theme="cyber"] .lsec h2,html[data-fx][data-theme="cyber"] .lhero h1{text-shadow:0 0 18px rgba(34,227,245,.25)}
+html[data-fx][data-theme="chinese"] .lsec-num,html[data-fx][data-theme="chinese"] .eyebrow{text-shadow:0 0 12px rgba(255,191,85,.35)}
+
+/* Личный кабинет */
+html[data-fx] .panel{transition:box-shadow .4s,border-color .4s}
+html[data-fx] .panel:hover{border-color:var(--line-2);box-shadow:0 0 0 1px var(--fx-glow),0 20px 50px -30px var(--fx-glow)}
+html[data-fx] .card{box-shadow:var(--shadow),0 0 70px -30px var(--fx-glow)}
+
+/* ───────── Ключевые кадры ───────── */
+@keyframes fxDrift{to{transform:translate(240px,160px)}}
+@keyframes fxBreath{50%{opacity:.55;transform:scale(1.06)}}
+@keyframes fxSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes fxTwinkle{50%{opacity:.35}}
+@keyframes fxGarland{50%{filter:hue-rotate(40deg) brightness(1.3)}}
+@keyframes fxNebula{to{transform:rotate(360deg)}}
+@keyframes fxAurora{0%{transform:translateX(-6%) skewX(-8deg) scaleY(.9);opacity:.55}50%{transform:translateX(4%) skewX(6deg) scaleY(1.1);opacity:.9}100%{transform:translateX(8%) skewX(-4deg) scaleY(.95);opacity:.65}}
+@keyframes fxBranch{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.6deg)}}
+@keyframes fxGrid{to{background-position:0 60px,0 0}}
+@keyframes fxScan{0%{top:-2%}100%{top:102%}}
+@keyframes fxShimmer{to{background-position:-200% 0}}
+@keyframes fxPulse{50%{box-shadow:0 0 0 8px transparent,0 0 30px 0 var(--fx-glow)}}
+@keyframes fxInRise{from{opacity:0;transform:translateY(16px) scale(.99)}}
+@keyframes fxInDrop{from{opacity:0;transform:translateY(-14px)}}
+@keyframes fxInZoom{from{opacity:0;transform:scale(.965)}}
+@keyframes fxInSlide{from{opacity:0;transform:translateX(18px)}}
+@keyframes fxInPetal{from{opacity:0;transform:translate(10px,-10px) rotate(-.6deg)}}
+@keyframes fxInScan{from{opacity:.2;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+
+/* Reduce Motion: только статичное оформление, без движения и частиц */
+@media (prefers-reduced-motion:reduce){
+  .fx-bg i,.fx-bg,html[data-fx] .hero::before,html[data-fx] .hero::after,html[data-fx] .tp-bar i,html[data-fx] .cl-bar i,html[data-fx] .slider-fill,html[data-fx] .ring{animation:none!important}
+  .fx-canvas{display:none!important}
+}
