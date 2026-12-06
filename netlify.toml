@@ -2,6 +2,8 @@
   publish = "public"
   # Сборка не требуется: сайт статический, функции собираются Netlify автоматически.
   command = ""
+  # Не пересобирать сайт, если изменились только материалы вне сайта (экономия лимита Netlify)
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- public netlify netlify.toml package.json package-lock.json"
 
 [build.environment]
   NODE_VERSION = "22"
