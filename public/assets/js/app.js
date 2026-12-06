@@ -319,6 +319,7 @@ export function memoHtml(L) {
       ${s.lead ? `<p class="mlead">${fmt(s.lead)}</p>` : ''}
       ${s.feature ? `<div class="mfeature"><small>${esc(s.feature.label)}</small><b>${esc(s.feature.value)}</b>${s.feature.note ? `<span>${fmt(s.feature.note)}</span>` : ''}</div>` : ''}
       ${s.path ? `<div class="mpath">Путь:${s.path.map((p) => `<span>${esc(p)}</span>`).join('<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>')}</div>` : ''}
+      ${(s.pre || []).map((b) => `<div class="mblock ${b.kind || ''}">${b.title ? `<b>${fmt(b.title)}</b>` : ''}${b.text ? `<p>${fmt(b.text)}</p>` : ''}${b.list ? `<ul>${b.list.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>` : ''}${b.code ? `<code>${esc(b.code)}</code>` : ''}</div>`).join('')}
       ${s.items?.length ? `<ol class="mrows">${s.items.map((it, k) => `<li><i>${k + 1}</i><span>${fmt(it)}</span></li>`).join('')}</ol>` : ''}
       ${(s.blocks || []).map((b) => `<div class="mblock ${b.kind || ''}">${b.title ? `<b>${fmt(b.title)}</b>` : ''}${b.text ? `<p>${fmt(b.text)}</p>` : ''}${b.list ? `<ul>${b.list.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>` : ''}${b.code ? `<code>${esc(b.code)}</code>` : ''}</div>`).join('')}
       ${s.example ? `<div class="mex"><b>Пример</b><span>${fmt(s.example)}</span></div>` : ''}
@@ -367,7 +368,7 @@ function buildIndex() {
   for (const L of LESSONS) {
     INDEX.push({ L, sec: null, title: `${L.title} — ${L.subtitle}`, text: plain(L.intro + ' ' + L.summary.join(' ')) });
     for (const s of L.sections) INDEX.push({ L, sec: s, title: s.title, text: s.blocks.map((b) => blockText(b, L)).join(' ') });
-    INDEX.push({ L, sec: 'memo', title: `Памятка: ${L.memo.title.join(' ')}`, text: plain([L.memo.lead, ...L.memo.steps.flatMap((s) => [s.title, s.lead || '', s.feature?.value || '', ...(s.items || []), ...(s.blocks || []).flatMap((b) => [b.title || '', b.text || '', b.code || '', ...(b.list || [])]), s.example || '', s.warn || '', s.tip || '', s.result || '']), L.memo.result || '', L.memo.important].join(' ')) });
+    INDEX.push({ L, sec: 'memo', title: `Памятка: ${L.memo.title.join(' ')}`, text: plain([L.memo.lead, ...L.memo.steps.flatMap((s) => [s.title, s.lead || '', s.feature?.value || '', ...(s.items || []), ...[...(s.pre || []), ...(s.blocks || [])].flatMap((b) => [b.title || '', b.text || '', b.code || '', ...(b.list || [])]), s.example || '', s.warn || '', s.tip || '', s.result || '']), L.memo.result || '', L.memo.important].join(' ')) });
   }
 }
 function search(q) {
