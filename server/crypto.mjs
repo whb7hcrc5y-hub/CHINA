@@ -31,7 +31,8 @@ export function safeEqual(a, b) {
   return d === 0;
 }
 
-export const PBKDF2_ITER = 210000;
+// 100 000 — максимум, который допускает Cloudflare Workers (Web Crypto PBKDF2)
+export const PBKDF2_ITER = 100000;
 export async function hashPassword(password, salt = b64url(randomBytes(16)), iterations = PBKDF2_ITER) {
   const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations }, base, 256);

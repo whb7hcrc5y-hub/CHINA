@@ -104,7 +104,7 @@ await t('email уникален', async () => {
 });
 await t('пароль хранится только как хеш PBKDF2', async () => {
   const idx = await db.get('emails/anna@test.by'); const u = await db.get(`users/${idx.id}`);
-  assert.ok(u.pw.hash && u.pw.salt && u.pw.iterations >= 200000);
+  assert.ok(u.pw.hash && u.pw.salt && u.pw.iterations >= 100000);
   assert.ok(!JSON.stringify(u).includes('password123'));
   const sess = await db.list('sessions/');
   assert.ok(sess.length > 0 && !sess.some((k) => [...anna.jar.values()].some((c) => k.includes(c.value))), 'в базе хранятся хеши сессий, а не сами токены');
@@ -245,5 +245,9 @@ await t('без SESSION_SECRET платформа закрыта (а не отк
   assert.equal((await anna.get('/content/lessons/01-wechat.js')).status, 401);
   assert.equal((await client().get('/api/refresh?next=/')).location, '/login/?reason=not_configured', 'понятная страница вместо JSON');
   process.env.SESSION_SECRET = s;
+});
+await t('PBKDF2 не превышает лимит Cloudflare Workers (100 000 итераций)', async () => {
+  const { PBKDF2_ITER } = await import('../server/crypto.mjs');
+  assert.ok(PBKDF2_ITER <= 100000);
 });
 console.log(`\n✓ Все проверки пройдены: ${passed}`);

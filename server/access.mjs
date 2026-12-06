@@ -8,7 +8,7 @@
 //   sessions/<sha256>    — сессии входа (в cookie хранится случайный токен, в базе — его хеш)
 //   rl/<...>             — счётчики ограничения попыток
 import { getDb } from './store.mjs';
-import { hashPassword, verifyPassword, randomCode, randomToken, sha256hex, normCode, safeEqual } from './crypto.mjs';
+import { hashPassword, verifyPassword, randomCode, randomToken, sha256hex, normCode, safeEqual, PBKDF2_ITER } from './crypto.mjs';
 import { SESSION_TTL } from './tokens.mjs';
 
 const DAY = 86400000;
@@ -148,7 +148,7 @@ export async function login({ email, password }, ua) {
   const idx = validEmail(email) ? await db.get(`emails/${email}`) : null;
   const u = idx ? await db.get(`users/${idx.id}`) : null;
   // проверяем пароль даже для несуществующего email — одинаковое время ответа
-  const ok = await verifyPassword(String(password || ''), u?.pw || { hash: 'x'.repeat(43), salt: 'x', iterations: 210000 });
+  const ok = await verifyPassword(String(password || ''), u?.pw || { hash: 'x'.repeat(43), salt: 'x', iterations: PBKDF2_ITER });
   if (!u || !ok) fail(401, 'invalid', 'Неверный email или пароль.');
   const st = userState(u);
   if (st === 'blocked') fail(403, 'blocked', 'Доступ к аккаунту заблокирован администратором. Обратитесь к куратору курса.');
