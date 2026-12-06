@@ -6,7 +6,18 @@
 
 ---
 
-## 1. Размещение на Cloudflare Pages
+## 1. Размещение на Cloudflare
+
+Проект работает в обоих режимах Cloudflare: **Workers** (рекомендуется, файл `wrangler.jsonc`) и **Pages** (`functions/`).
+
+### Вариант A — Workers (Create → Import a repository)
+1. Подключите репозиторий. Поля: Build command — пусто, Deploy command — `npx wrangler deploy`. Нажмите **Deploy**.
+   База D1 `cn-course` создаётся и привязывается **автоматически** при первом деплое.
+2. Worker → **Settings → Variables and Secrets → Add** (тип **Secret**): `SESSION_SECRET`, `ADMIN_PASSWORD`.
+3. **Deployments → Retry / Deploy** (или любой новый коммит).
+4. Откройте `https://<worker>.<аккаунт>.workers.dev/admin/`.
+
+### Вариант B — Pages
 
 **Шаг 1. База данных.** Cloudflare → **Storage & Databases → D1 SQL Database → Create** → имя `cn-course` → **Create**. Таблица создастся сама при первом входе.
 

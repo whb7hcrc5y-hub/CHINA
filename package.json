@@ -15,6 +15,10 @@
     "covers": "node scripts/build-covers.mjs && node scripts/optimize-images.mjs",
     "map": "node scripts/build-map.mjs public/assets/js/map-data.js",
     "memos:pdf": "node scripts/build-memos.mjs",
-    "tools:install": "npm install --prefix scripts"
+    "tools:install": "npm install --prefix scripts",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.40.0"
   }
 }

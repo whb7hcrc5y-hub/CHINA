@@ -1,0 +1,24 @@
+// Конфигурация Cloudflare Workers (кнопка Deploy / команда `npx wrangler deploy`).
+// Сайт (public/) отдаётся как статические файлы, но КАЖДЫЙ запрос сначала проходит
+// через server/worker.mjs — проверку доступа и API. База D1 «cn-course» создаётся
+// автоматически при первом деплое (database_id указывать не нужно).
+// Секреты SESSION_SECRET и ADMIN_PASSWORD задаются в панели Cloudflare:
+// Worker → Settings → Variables and Secrets (тип Secret).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "china",
+  "main": "server/worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cn-course" }
+  ],
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}
