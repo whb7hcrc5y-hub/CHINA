@@ -24,7 +24,7 @@
     e.preventDefault();
     const msg = e.target.querySelector('.msg'); msg.textContent = '';
     const { res, d } = await api('/api/admin/login', { password: e.target.password.value });
-    if (res.ok && d.ok) { e.target.reset(); showApp(); load(); } else msg.textContent = d.message || 'Ошибка входа.';
+    if (res.ok && d.ok) { e.target.reset(); showApp(); load(); loadUpdates(); } else msg.textContent = d.message || 'Ошибка входа.';
   });
   $('#logout').addEventListener('click', async () => { await api('/api/admin/logout', {}); showLogin(); });
   $('#reload').addEventListener('click', () => load());
@@ -181,8 +181,32 @@
     };
   }
 
+  /* ───── Обновления сайта ───── */
+  async function loadUpdates() {
+    const { res, d } = await api('/api/admin/updates');
+    if (!res.ok) return;
+    const list = (d.releases || []).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    $('#updList').innerHTML = list.length ? list.map((r) => `<div class="row"><div><div class="top-line"><b>v${esc(r.version)} · ${esc(r.title || 'Без заголовка')}</b><span class="badge b-active">${esc(r.date)}</span></div>
+      <div class="meta">${r.items.map((x) => `<span>• ${esc(x)}</span>`).join('')}</div></div>
+      <div class="acts"><button class="btn btn-ghost btn-sm" data-del-upd="${esc(r.version)}">Удалить</button></div></div>`).join('')
+      : '<div class="empty">Опубликованных из админ-панели обновлений пока нет. Встроенная история — в файле content/updates.js.</div>';
+  }
+  $('#updForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = e.target.querySelector('.msg'); msg.className = 'msg wide'; msg.textContent = '';
+    const { res, d } = await api('/api/admin/updates', Object.fromEntries(new FormData(e.target)));
+    if (!res.ok) { msg.textContent = d.message || 'Ошибка'; return; }
+    e.target.reset(); msg.className = 'msg wide ok'; msg.textContent = 'Опубликовано. Ученики увидят уведомление при следующем открытии сайта.';
+    loadUpdates();
+  });
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-del-upd]'); if (!b) return;
+    if (!confirm(`Удалить запись обновления v${b.dataset.delUpd}?`)) return;
+    await api('/api/admin/updates/delete', { version: b.dataset.delUpd }); loadUpdates();
+  });
+
   api('/api/admin/me').then(({ res, d }) => {
-    if (res.ok) { showApp(); load(); }
+    if (res.ok) { showApp(); load(); loadUpdates(); }
     else { showLogin(); if (res.status === 503) $('#loginForm .msg').textContent = d.message; }
   });
 })();

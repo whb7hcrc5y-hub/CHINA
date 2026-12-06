@@ -50,6 +50,7 @@ export function start(port = Number(process.env.PORT) || 8888) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  process.env.CN_DEV_RATES ||= '1'; // тестовые курсы, помечены в результате
   await start();
   console.log(`CN LOGISTICS — локальный сервер: http://localhost:${process.env.PORT || 8888}`);
   console.log(`Админ-панель: http://localhost:${process.env.PORT || 8888}/admin/   пароль: ${process.env.ADMIN_PASSWORD}`);

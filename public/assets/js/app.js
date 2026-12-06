@@ -11,6 +11,8 @@ import { fmt, plain, icon, esc, pad, cover } from './format.js';
 import { renderBlock, mountBlocks, videoHtml } from './blocks.js';
 import { mountHero } from './hero.js';
 import { initMusic } from './music.js';
+import { calcView } from './calc.js';
+import { UPDATES } from '../../content/updates.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view');
@@ -107,6 +109,8 @@ function renderSidebar() {
   const cur = currentLessonN();
   const d = store.doneCount();
   side.innerHTML = `<div class="side-inner"><div class="side-progress"><div class="row"><span class="muted">Пройдено уроков</span><b>${d}/${total}</b></div><div class="tp-bar" style="width:100%"><i style="width:${(d / total) * 100}%"></i></div></div>
+    <a href="#/calc" class="side-tool${parse().parts[0] === 'calc' ? ' current' : ''}"><span class="side-num">${icon('calc')}</span><span class="side-title">Калькуляторы<small>Себестоимость с доставкой</small></span></a>
+    <p class="side-cap">Уроки</p>
     <ul class="side-list">${LESSONS.map((l) => `<li class="${store.isDone(l.n) ? 'done' : ''}"><a href="#/lesson/${l.n}" class="${cur === l.n ? 'current' : ''}" style="--accent:${l.accent}"><span class="side-num">${store.isDone(l.n) ? icon('check') : pad(l.n)}</span><span class="side-title">${esc(l.title)}<small>${esc(l.subtitle)}</small></span></a>
       ${cur === l.n ? `<ul class="side-sub">${l.sections.map((s) => `<li><a href="#/lesson/${l.n}/${s.id}" data-sec="${s.id}">${esc(s.title)}</a></li>`).join('')}<li><a href="#/memo/${l.n}">Памятка к уроку</a></li></ul>` : ''}</li>`).join('')}</ul></div>`;
 }
@@ -140,6 +144,7 @@ function route() {
   else if (parts[0] === 'memo' && (n = byN(parts[1]))) { memoView(n, q.has('print')); setNav('lessons'); }
   else if (parts[0] === 'lessons') { lessonsView(); setNav('lessons'); }
   else if (parts[0] === 'search') { searchView(q.get('q') || ''); setNav('search'); }
+  else if (parts[0] === 'calc') { document.body.classList.add('has-side'); calcView(view, parts[1]); setNav('calc'); }
   else { homeView(); setNav('home'); }
   renderSidebar();
   view.classList.remove('view-enter'); void view.offsetWidth; view.classList.add('view-enter');
@@ -498,11 +503,60 @@ $('#logoutBtn').addEventListener('click', async () => {
   location.replace('/login/?reason=logout');
 });
 
+/* ───────── Обновления сайта ─────────
+   Встроенные записи — content/updates.js, дополнительные — из админ-панели (/api/updates).
+   Уведомление показывается один раз для каждой новой версии (localStorage cn-seen-update). */
+const updDlg = $('#updatesDlg');
+let RELEASES = [...UPDATES];
+const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+const sortRel = (list) => list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || verCmp(b.version, a.version));
+const seenGet = () => { try { return localStorage.getItem('cn-seen-update'); } catch { return null; } };
+const seenSet = (v) => { try { localStorage.setItem('cn-seen-update', v); } catch {} };
+function openUpdates() {
+  const latest = RELEASES[0];
+  if (latest) seenSet(latest.version);
+  $('#updatesBody').innerHTML = RELEASES.length ? RELEASES.slice(0, 8).map((r, i) => `<article class="upd${i === 0 ? ' latest' : ''}">
+    <div class="upd-h"><span class="upd-v">v${esc(r.version)}</span><time>${esc((r.date || '').split('-').reverse().join('.'))}</time>${i === 0 ? '<span class="badge done">Новое</span>' : ''}</div>
+    ${r.title ? `<h3>${esc(r.title)}</h3>` : ''}<ul>${(r.items || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></article>`).join('') : '<p class="muted">Пока нет записей.</p>';
+  closeSettings(); closeDrawer();
+  updDlg.hidden = false; document.body.style.overflow = 'hidden';
+  updDlg.querySelector('.drawer-head [data-close]').focus();
+}
+function closeUpdates() { if (updDlg.hidden) return; updDlg.hidden = true; document.body.style.overflow = ''; }
+updDlg.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeUpdates(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeUpdates(); });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-open-updates]')) openUpdates(); });
+async function checkUpdates() {
+  try {
+    const res = await fetch('/api/updates', { credentials: 'same-origin', cache: 'no-store' });
+    if (res.ok) { const d = await res.json(); const have = new Set(RELEASES.map((r) => r.version)); for (const r of d.releases || []) if (!have.has(r.version)) RELEASES.push(r); }
+  } catch {}
+  sortRel(RELEASES);
+  const latest = RELEASES[0];
+  if (!latest) return;
+  const seen = seenGet();
+  // Новый ученик (ещё не пользовался сайтом) — без уведомления, сразу считаем версию просмотренной
+  const st = store.get();
+  const returning = st.prompted || Object.keys(st.visited || {}).length || st.last;
+  if (!seen && !returning) { seenSet(latest.version); return; }
+  if (seen === latest.version) return;
+  try { if (sessionStorage.getItem('cn-upd-shown') === latest.version) return; sessionStorage.setItem('cn-upd-shown', latest.version); } catch {}
+  let tries = 0;
+  const show = () => {
+    if (!toastEl.hidden && tries++ < 10) { setTimeout(show, 3000); return; }
+    toast(`<b>Сайт обновлён!</b> Посмотрите, что нового${latest.title ? ` — ${esc(latest.title)}` : ''}.`, [
+      { label: 'Посмотреть обновления', primary: true, fn: openUpdates },
+      { label: 'Позже', fn: () => seenSet(latest.version) },
+    ], 'info', 20000);
+  };
+  setTimeout(show, 1200);
+}
+
 /* ───────── Init ───────── */
 if (reduceMotion()) document.documentElement.classList.add('reduce-motion');
 updateProgress();
 route();
-checkSession();
+checkSession().then(checkUpdates);
 const music = initMusic({ toast, toastBusy: () => !toastEl.hidden });
 const musicSw = $('#musicEnabled');
 music.onChange(({ disabled }) => { musicSw.checked = !disabled; });

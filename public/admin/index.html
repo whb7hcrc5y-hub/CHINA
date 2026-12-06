@@ -55,6 +55,20 @@
       </form>
     </section>
 
+    <section class="panel create" aria-labelledby="updT">
+      <h2 id="updT">Обновления сайта</h2>
+      <p class="muted">Ученики увидят уведомление «Сайт обновлён!» один раз для каждой новой версии. Номер версии должен быть больше предыдущего (например, 2.6).</p>
+      <form id="updForm" class="cform" novalidate>
+        <label class="f"><span>Версия</span><input name="version" maxlength="20" placeholder="2.6" required></label>
+        <label class="f"><span>Дата</span><input name="date" type="date"></label>
+        <label class="f"><span>Заголовок</span><input name="title" maxlength="120" placeholder="Коротко о главном"></label>
+        <label class="f wide"><span>Что изменилось — каждый пункт с новой строки</span><textarea name="items" rows="4" maxlength="5000" required></textarea></label>
+        <p class="msg wide" role="alert"></p>
+        <div class="wide"><button class="btn btn-gold" type="submit">Опубликовать обновление</button></div>
+      </form>
+      <div id="updList" class="list"></div>
+    </section>
+
     <section class="panel" aria-label="Коды и пользователи">
       <div class="toolbar">
         <div class="tabs" role="tablist">

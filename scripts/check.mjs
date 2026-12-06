@@ -7,6 +7,7 @@ import { LESSONS } from '../public/content/lessons/index.js';
 process.env.CN_LOCAL_DB = 'memory';
 process.env.SESSION_SECRET = 'check-secret-'.padEnd(48, 'z');
 process.env.ADMIN_PASSWORD = 'check-admin-password';
+process.env.CN_DEV_RATES = '1';
 const { start } = await import('./dev.mjs');
 
 const PORT = 8096, BASE = `http://localhost:${PORT}/`;
@@ -130,6 +131,48 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   if (errs.length) errs.forEach((e) => fail('ошибка: ' + e)); else console.log('  ✓ ошибок JS и 404 нет');
   await ctx.close();
 }
+// Калькуляторы и уведомление об обновлениях (телефон)
+{
+  console.log('\n▶ калькуляторы и обновления');
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem('y')) { sessionStorage.setItem('y', 1); localStorage.setItem('cn-course-v1', JSON.stringify({ prompted: true, visited: { 1: 1 } })); } });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await ctx.request.post(BASE + 'api/admin/login', { data: { password: process.env.ADMIN_PASSWORD } });
+  const code = (await (await ctx.request.post(BASE + 'api/admin/codes', { data: { days: 30 } })).json()).codes[0].code;
+  await ctx.request.post(BASE + 'api/register', { data: { code, name: 'Калькулятор', email: 'calc@check.by', password: 'calc-pass-1' } });
+  // уведомление о версии: показывается вернувшемуся ученику
+  await p.goto(BASE + '#/', { waitUntil: 'networkidle' }); await p.waitForTimeout(2600);
+  const t1 = await p.locator('#toast').textContent();
+  if (!/Сайт обновлён/.test(t1 || '')) fail('уведомление об обновлении не показано'); else console.log('  ✓ уведомление «Сайт обновлён!» показано');
+  await p.locator('#toast button', { hasText: 'Посмотреть обновления' }).click();
+  if (!(await p.locator('#updatesDlg .upd').count())) fail('список изменений не открылся'); else console.log('  ✓ «Посмотреть обновления» открывает список изменений');
+  await p.locator('#updatesDlg .drawer-head [data-close]').click();
+  await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(2600);
+  if (/Сайт обновлён/.test((await p.locator('#toast').textContent()) || '') && !(await p.locator('#toast').isHidden())) fail('уведомление повторилось для той же версии'); else console.log('  ✓ для той же версии уведомление не повторяется');
+  await ctx.request.post(BASE + 'api/admin/updates', { data: { version: '99.0', date: '2099-01-01', title: 'Проверка', items: 'Новая версия' } });
+  await p.evaluate(() => sessionStorage.clear()); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(2600);
+  if (!/Сайт обновлён/.test((await p.locator('#toast').textContent()) || '')) fail('нет уведомления о следующей версии'); else console.log('  ✓ при следующей версии уведомление появляется снова');
+  await p.locator('#toast button', { hasText: 'Позже' }).click();
+  // вход сохраняется без повторного кода
+  await p.goto(BASE + 'account/', { waitUntil: 'networkidle' });
+  if (p.url().includes('/login')) fail('сессия потеряна'); else console.log('  ✓ ученик остаётся в аккаунте без повторного ввода кода');
+  // калькуляторы
+  for (const route of ['msk', 'by']) {
+    await p.goto(BASE + `#/calc/${route}`, { waitUntil: 'networkidle' });
+    await p.fill('[name=totalWeight]', '10'); await p.fill('.ci-card [name=price]', '100'); await p.selectOption('.ci-card [name=currency]', 'CNY'); await p.fill('.ci-card [name=weight]', '2');
+    await p.click('.calc-go'); await p.waitForSelector('.cr-total', { timeout: 8000 }).catch(() => {});
+    const txt = (await p.locator('.cr-total b').textContent().catch(() => '')) || '';
+    // тестовые курсы: USD 2,9, RUB 0,036, CNY 0,4 BYN
+    const party = 3 * 10 * 2.9 + 200 * 0.036 + (route === 'by' ? 16 : 0);
+    const want = (100 * 0.4 + (party / 10) * 2).toFixed(2).replace('.', ',');
+    if (!txt.includes(want)) fail(`калькулятор ${route}: ожидалось ${want}, получено ${txt}`); else console.log(`  ✓ калькулятор ${route === 'msk' ? 'Китай → Москва' : 'Китай → Москва → Беларусь'}: ${txt.trim()} BYN — совпадает с ручным расчётом`);
+    const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (ov > 1) fail(`калькулятор ${route}: горизонтальная прокрутка`);
+  }
+  if (errs.length) errs.forEach((e) => fail('ошибка: ' + e)); else console.log('  ✓ ошибок JS нет');
+  await ctx.close();
+}
+
 // Темы оформления: каждая тема на телефоне — без ошибок и с читаемым текстом
 {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });

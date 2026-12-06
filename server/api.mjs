@@ -3,6 +3,9 @@
 import * as A from './access.mjs';
 import { C, ACCESS_TTL, SESSION_TTL, ADMIN_TTL, signAccess, signAdmin, verifyAdmin, readCookie, cookie, safeNext, getEnv, secret } from './tokens.mjs';
 import { sha256hex } from './crypto.mjs';
+import { getRates, RatesError } from './rates.mjs';
+import { calculate, CalcError } from './calc.mjs';
+import { getDb } from './store.mjs';
 
 const json = (status, body, cookies = []) => {
   const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
@@ -86,7 +89,7 @@ export default async function handler(req, context) {
     }
 
     // Дальше — только для вошедших
-    if (['me', 'redeem', 'password', 'video'].includes(path)) {
+    if (['me', 'redeem', 'password', 'video', 'rates', 'calc', 'updates'].includes(path)) {
       const u = await A.sessionUser(sessionTok);
       if (!u) return json(401, { ok: false, error: 'auth', message: 'Войдите в аккаунт.' }, clearAll);
       const st = A.userState(u);
@@ -103,6 +106,15 @@ export default async function handler(req, context) {
         const fresh = await A.changePassword(u, body.current, body.next);
         const session = await A.createSession(fresh, ua); // остальные устройства выходят
         return json(200, { ok: true }, await issue(fresh, session));
+      }
+      if (P('GET', 'updates')) return json(200, { ok: true, releases: await listReleases() });
+      if (P('GET', 'rates') || P('POST', 'calc')) {
+        if (st !== 'active') return json(402, { ok: false, error: 'expired', message: 'Срок доступа истёк.' });
+        let rates;
+        try { rates = await getRates(); } catch (e) { if (e instanceof RatesError) return json(503, { ok: false, error: 'rates_unavailable', message: e.message }); throw e; }
+        if (P('GET', 'rates')) return json(200, { ok: true, date: rates.date, source: rates.source, stale: !!rates.stale });
+        await A.rateLimit('calc', u.id, 300, 3600);
+        try { return json(200, { ok: true, result: calculate(body, rates) }); } catch (e) { if (e instanceof CalcError) return json(400, { ok: false, error: 'bad_input', message: e.message }); throw e; }
       }
       if (P('GET', 'video')) {
         if (st !== 'active') return json(402, { ok: false, error: 'expired', message: 'Срок доступа истёк.' });
@@ -127,6 +139,9 @@ export default async function handler(req, context) {
       if (P('GET', 'admin/data')) return json(200, { ok: true, ...(await A.adminData()) });
       if (P('POST', 'admin/codes')) return json(200, { ok: true, codes: await A.createCodes(body) });
       if (P('POST', 'admin/action')) return json(200, await A.adminAction(body));
+      if (P('GET', 'admin/updates')) return json(200, { ok: true, releases: await listReleases() });
+      if (P('POST', 'admin/updates')) return json(200, await saveRelease(body));
+      if (P('POST', 'admin/updates/delete')) { const db = await getDb(); await db.del(`updates/${cleanVer(body.version)}`); return json(200, { ok: true }); }
     }
     return json(404, { ok: false, error: 'not_found' });
   } catch (e) {
@@ -134,6 +149,25 @@ export default async function handler(req, context) {
     console.error(e);
     return json(500, { ok: false, error: 'server', message: 'Ошибка сервера. Попробуйте позже.' });
   }
+}
+
+/* ───── Обновления сайта (добавляются в админ-панели; встроенные — в public/content/updates.js) ───── */
+const cleanVer = (v) => String(v || '').trim().replace(/[^0-9A-Za-z.\-]/g, '').slice(0, 20);
+async function listReleases() {
+  const db = await getDb();
+  const keys = await db.list('updates/');
+  return (await Promise.all(keys.map((k) => db.get(k)))).filter(Boolean);
+}
+async function saveRelease(b) {
+  const version = cleanVer(b.version);
+  if (!version) throw new A.ApiError(400, 'bad_version', 'Укажите номер версии, например 2.6.');
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) ? b.date : new Date().toISOString().slice(0, 10);
+  const items = (Array.isArray(b.items) ? b.items : String(b.items || '').split('\n')).map((x) => String(x).replace(/[<>]/g, '').trim().slice(0, 300)).filter(Boolean).slice(0, 30);
+  if (!items.length) throw new A.ApiError(400, 'bad_items', 'Добавьте хотя бы один пункт изменений.');
+  const title = String(b.title || '').replace(/[<>]/g, '').trim().slice(0, 120);
+  const db = await getDb();
+  await db.set(`updates/${version}`, { version, date, title, items, createdAt: Date.now() });
+  return { ok: true };
 }
 
 /** Защищённое видео Bunny Stream: временная подписанная ссылка (token authentication). */

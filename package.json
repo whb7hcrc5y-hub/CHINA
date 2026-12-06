@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "test": "node scripts/test-access.mjs",
+    "test": "node scripts/test-access.mjs && node scripts/test-calc.mjs",
     "check": "node scripts/check.mjs",
     "images": "node scripts/optimize-images.mjs",
     "covers": "node scripts/build-covers.mjs && node scripts/optimize-images.mjs",
