@@ -163,7 +163,7 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
     await p.click('.calc-go'); await p.waitForSelector('.cr-total', { timeout: 8000 }).catch(() => {});
     const txt = (await p.locator('.cr-total b').textContent().catch(() => '')) || '';
     // тестовые курсы: USD 2,9, RUB 0,036, CNY 0,4 BYN
-    const party = 3 * 10 * 2.9 + 200 * 0.036 + (route === 'by' ? 16 : 0);
+    const party = 3 * 10 * 2.9 + 200 * 0.036 + (route === 'by' ? 16 + 1.7 * 10 : 0);
     const want = (100 * 0.4 + (party / 10) * 2).toFixed(2).replace('.', ',');
     if (!txt.includes(want)) fail(`калькулятор ${route}: ожидалось ${want}, получено ${txt}`); else console.log(`  ✓ калькулятор ${route === 'msk' ? 'Китай → Москва' : 'Китай → Москва → Беларусь'}: ${txt.trim()} BYN — совпадает с ручным расчётом`);
     const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

@@ -29,18 +29,27 @@ await t('Китай → Москва: карго 3 USD/кг на ВЕСЬ вес
 });
 await t('Китай → Москва → Беларусь: + 11 BYN грузчик + 5 BYN въезд (на всю партию)', () => {
   const r = calculate({ route: 'by', totalWeight: 28, items: [item()] }, R);
-  near(r.perKg.byn, (252 + 7 + 11 + 5) / 28);
+  near(r.perKg.byn, (252 + 7 + 11 + 5 + 1.7 * 28) / 28);
 });
 await t('фиксированные расходы не умножаются на число товаров', () => {
   const one = calculate({ route: 'by', totalWeight: 28, items: [item({ weight: 28 })] }, R);
   const many = calculate({ route: 'by', totalWeight: 28, items: Array.from({ length: 7 }, () => item({ weight: 4 })) }, R);
-  near(one.totals.shareByn, many.totals.shareByn); near(many.totals.shareByn, 275);
+  near(one.totals.shareByn, many.totals.shareByn); near(many.totals.shareByn, 275 + 1.7 * 28);
 });
 await t('такси: включено — учитывается, выключено — ноль (в обоих калькуляторах)', () => {
   for (const route of ['msk', 'by']) {
     const off = calculate({ route, totalWeight: 20, items: [item()], taxi: { on: false, amount: 1000, currency: 'RUB' } }, R);
     const on = calculate({ route, totalWeight: 20, items: [item()], taxi: { on: true, amount: 1000, currency: 'RUB' } }, R);
     near(on.perKg.byn - off.perKg.byn, 35 / 20); assert.equal(on.taxiIncluded, true); assert.equal(off.taxiIncluded, false);
+  }
+});
+await t('Москва → Беларусь: 1,70 BYN за каждый кг всей партии (15 кг = 25,50 BYN); в Москву — нет', () => {
+  assert.equal(Math.round(1.7 * 15 * 100) / 100, 25.5);
+  for (const w of [15, 40]) {
+    const msk = calculate({ route: 'msk', totalWeight: w, items: [item()] }, R);
+    const by = calculate({ route: 'by', totalWeight: w, items: [item()] }, R);
+    near((by.perKg.byn - msk.perKg.byn) * w, 16 + 1.7 * w);
+    near(msk.perKg.byn * w, 3 * w * 3 + 7);
   }
 });
 await t('закупочная стоимость не входит в расходы партии', () => {
@@ -50,7 +59,7 @@ await t('закупочная стоимость не входит в расхо
 });
 await t('несколько товаров: доли пропорциональны весу и в сумме дают расходы партии', () => {
   const r = calculate({ route: 'by', totalWeight: 10, items: [item({ weight: 2 }), item({ weight: 3, currency: 'CNY', price: 100 }), item({ weight: 5, currency: 'BYN', price: 40 })] }, R);
-  near(r.items[1].shareByn / r.items[0].shareByn, 1.5); near(r.totals.shareByn, 3 * 10 * 3 + 7 + 16);
+  near(r.items[1].shareByn / r.items[0].shareByn, 1.5); near(r.totals.shareByn, 3 * 10 * 3 + 7 + 16 + 17);
   near(r.items[1].priceByn, 42); near(r.items[2].priceByn, 40);
 });
 await t('упаковка: вес прибавляется один раз, если не включён в вес товара', () => {
@@ -101,13 +110,13 @@ await req('POST', '/api/register', { code, name: 'Тест', email: 'calc@test.b
 await t('расчёт по официальному курсу НБ РБ (CNY за 10, RUB за 100 — пересчёт на 1 единицу)', async () => {
   const r = await req('POST', '/api/calc', input);
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  const party = 3 * 28 * 2.95 + 200 * 0.036 + 11 + 5 + 500 * 0.036;
+  const party = 3 * 28 * 2.95 + 200 * 0.036 + 11 + 5 + 1.7 * 28 + 500 * 0.036;
   near(r.data.result.perKg.byn, party / 28); assert.equal(r.data.result.rates.date, '2026-12-07');
 });
 await t('тарифы карго в ответ не попадают', async () => {
   const r = await req('POST', '/api/calc', input);
   const text = JSON.stringify(r.data);
-  for (const w of ['cargoUsdPerKg', 'fixed', 'TARIFF', 'tariff']) assert.ok(!text.includes(w), w);
+  for (const w of ['cargoUsdPerKg', 'perKgByn', 'fixed', 'TARIFF', 'tariff']) assert.ok(!text.includes(w), w);
 });
 await t('тарифы карго отсутствуют в файлах сайта (public/)', () => {
   const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });

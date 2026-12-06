@@ -10,7 +10,7 @@
 
 export const TARIFFS = {
   msk: { cargoUsdPerKg: 3, fixed: [{ amount: 200, cur: 'RUB' }] },
-  by: { cargoUsdPerKg: 3, fixed: [{ amount: 200, cur: 'RUB' }, { amount: 11, cur: 'BYN' }, { amount: 5, cur: 'BYN' }] },
+  by: { cargoUsdPerKg: 3, perKgByn: 1.7, fixed: [{ amount: 200, cur: 'RUB' }, { amount: 11, cur: 'BYN' }, { amount: 5, cur: 'BYN' }] },
 };
 const CURS = ['BYN', 'USD', 'CNY', 'RUB'];
 export const VOL_DIVISOR = 5000;
@@ -48,7 +48,7 @@ export function calculate(input, rates) {
   const taxiByn = taxiOn ? toByn(taxiAmount, taxiCur) : 0;
 
   // Расходы всей партии (без стоимости товаров!)
-  const partyByn = T.cargoUsdPerKg * totalWeight * R.USD + T.fixed.reduce((s, f) => s + toByn(f.amount, f.cur), 0) + taxiByn;
+  const partyByn = T.cargoUsdPerKg * totalWeight * R.USD + (T.perKgByn || 0) * totalWeight + T.fixed.reduce((s, f) => s + toByn(f.amount, f.cur), 0) + taxiByn;
   const perKgByn = partyByn / totalWeight;
 
   let sumWeight = 0;
