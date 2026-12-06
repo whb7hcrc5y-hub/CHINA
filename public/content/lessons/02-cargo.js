@@ -2,6 +2,22 @@
 // Название нашего Cargo, команды отправки и сроки — по материалам автора курса. Не изменять без согласования.
 const CARGO = 'A13中俄专线';
 
+// Каналы и менеджеры карго (Telegram) — предоставлены автором курса.
+const CARGO_LINKS = [
+  { title: 'ТК «Экспедиция»', items: [
+    { kind: 'Канал', label: 'Kargo TK Экспедиция', url: 'https://t.me/dostavka_cargo_rb' },
+    { kind: 'Менеджер', label: 'Менеджер ТК «Экспедиция»', url: 'https://t.me/manager_TK_Expedition' },
+  ] },
+  { title: 'CargoLines', items: [
+    { kind: 'Канал', label: 'Канал CargoLines', url: 'https://t.me/sadovodminsk' },
+    { kind: 'Менеджер', label: 'Менеджер CargoLines', url: 'https://t.me/cargolines777' },
+  ] },
+  { title: 'Карго «Сергей»', items: [
+    { kind: 'Канал', label: 'Канал карго «Сергей»', url: 'https://t.me/c/2957472062/1' },
+    { kind: 'Менеджер', label: 'Менеджер карго «Сергей»', url: 'https://t.me/dostavka_gr' },
+  ] },
+];
+
 export default {
   n: 2,
   slug: 'cargo',
@@ -12,6 +28,8 @@ export default {
   cover: { src: 'cover-02', alt: 'Обложка урока 2 — Cargo' },
   duration: '≈ 25 минут',
   need: 'WeChat и блокнот для вопросов',
+  linkGroupsTitle: 'Карго — каналы и менеджеры в Telegram',
+  linkGroups: CARGO_LINKS,
   intro:
     'Китайские площадки доставляют товар только по Китаю. Чтобы посылка оказалась у вас в Беларуси, нужен посредник — Cargo. Он принимает ваши заказы на складе в Китае, хранит, упаковывает и отправляет их. В этом уроке вы выберете Cargo, проверите его по пяти вопросам, разберётесь с упаковкой, Tracking Number и индивидуальным кодом, научитесь отправлять груз командой и узнаете, когда ждать фотоотчёт и накладную.',
 
@@ -203,6 +221,7 @@ export default {
     title: ['Работа', 'с Cargo'],
     lead: 'Cargo принимает ваши заказы на складе в Китае, хранит, упаковывает и отправляет их в Беларусь. В памятке — выбор и проверка Cargo, упаковка, Tracking Number, команды отправки и сроки документов.',
     meta: [['Урок', '02'], ['Шагов', '6'], ['Время', '≈ 20 минут'], ['Понадобится', 'WeChat']],
+    links: CARGO_LINKS.flatMap((g) => g.items.map((i) => ({ label: `${g.title} — ${i.kind.toLowerCase()}`, url: i.url }))),
     steps: [
       {
         title: 'Выбор Cargo',

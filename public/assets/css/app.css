@@ -439,6 +439,16 @@ svg[viewBox="0 0 24 24"]{fill:none;stroke:currentColor;stroke-width:1.8;stroke-l
 .codes-ex .cp:last-child{margin-right:0}
 @media (min-width:560px){.codes-ex{grid-template-columns:1fr 1fr}.cmd{grid-template-columns:1fr auto;align-items:center}}
 
+/* группы ссылок (каналы и менеджеры карго) */
+.link-groups{display:grid;gap:10px}
+.lg-card{padding:12px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--line)}
+.lg-card>b{display:block;font:800 15px var(--f-head);margin:0 0 10px 2px}
+.lg-card .vp-row .btn{flex:1 1 180px}
+.tg-link svg{fill:#2aabee!important}
+.lg-card .tg-link{white-space:normal;min-width:0;height:auto;min-height:56px;padding-top:8px;padding-bottom:8px}
+.lg-card,.link-groups{min-width:0}
+@media (min-width:1000px){.link-groups{grid-template-columns:repeat(3,minmax(0,1fr))}.lg-card .vp-row{flex-direction:column}.lg-card .vp-row .btn{flex:none;width:100%}}
+
 /* видео в Telegram */
 .tg-video{aspect-ratio:auto!important;min-height:230px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;text-decoration:none;color:var(--text);
   background:radial-gradient(80% 90% at 50% 30%,rgba(42,171,238,.22),transparent 70%),linear-gradient(135deg,var(--deep-1),var(--bg))!important}
