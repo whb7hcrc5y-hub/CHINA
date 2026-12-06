@@ -17,9 +17,11 @@ export async function gate(request, next) {
   if (ok) {
     const res = await next();
     const out = new Response(res.body, res);
-    const html = (out.headers.get('content-type') || '').includes('text/html');
-    // HTML не кешируем; скрипты, стили, картинки, PDF — только в браузере ученика на 10 минут (меньше запросов к серверу)
-    out.headers.set('Cache-Control', html ? 'private, no-store' : 'private, max-age=600');
+    const type = out.headers.get('content-type') || '';
+    // HTML не кешируем. Тексты уроков, скрипты, стили и PDF-памятки — браузер всегда сверяет с сервером
+    // (обновления видны сразу). Картинки и шрифты меняются редко — хранятся в браузере ученика сутки.
+    const longLived = /^image\//.test(type) || /^font\//.test(type);
+    out.headers.set('Cache-Control', type.includes('text/html') ? 'private, no-store' : longLived ? 'private, max-age=86400' : 'private, no-cache');
     out.headers.set('X-Robots-Tag', 'noindex');
     return out;
   }
