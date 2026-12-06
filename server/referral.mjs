@@ -18,7 +18,7 @@ import { ApiError, userState } from './access.mjs';
 const DAY = 86400000;
 const fail = (s, c, m) => { throw new ApiError(s, c, m); };
 const now = () => Date.now();
-export const DEFAULTS = { buyUrl: 'https://t.me/BelChhina', price: 0, percent: 10, holdDays: 7, currency: 'BYN' };
+export const DEFAULTS = { buyUrl: 'https://t.me/BelChhina', price: 44.7, percent: 10, holdDays: 7, currency: 'BYN' };
 export const normRef = (r) => String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 const money = (n) => Math.round(n * 100) / 100;
 
