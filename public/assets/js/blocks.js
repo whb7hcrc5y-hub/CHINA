@@ -84,6 +84,10 @@ const R = {
 
 /** Видео: Bunny (защищённое), Vimeo/YouTube (по нажатию), файл или аккуратное место-заглушка. */
 export function videoHtml(v, title, empty) {
+  if (v && v.type === 'telegram') return `<a class="video tg-video" href="${esc(v.url)}" target="_blank" rel="noopener">
+    <span class="tg-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.6-1.7zM8.3 14.2l9.8-6.2c.5-.3.9-.1.5.2l-8.1 7.3-.3 3.4z"/></svg></span>
+    <b>${esc(title)}</b><small>Видео хранятся в закрытом Telegram‑канале курса</small>
+    <span class="btn btn-gold tg-btn">Смотреть видеоурок в Telegram</span></a>`;
   if (!v) return `<div class="video"><div class="video-ph"><div><span class="vp-ico">${icon('video')}</span><b>${esc(title)}</b><small>${esc(empty)}</small></div></div></div>`;
   if (v.type === 'bunny') return `<div class="video" data-bunny="${esc(v.videoId)}"><div class="video-ph"><div><b>${esc(title)}</b><small>Защищённое видео: ссылка выдаётся сервером только вошедшим ученикам</small></div></div><button class="video-play" type="button" aria-label="Смотреть видео"><span>${icon('play')}</span></button></div>`;
   if (v.type === 'file') return `<div class="video"><video controls playsinline preload="metadata" src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''}></video></div>`;

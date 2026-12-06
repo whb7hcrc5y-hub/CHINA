@@ -92,6 +92,8 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
     const { execFileSync } = await import('node:child_process');
     for (const L of LESSONS) {
       await p.goto(BASE + `#/lesson/${L.n}`, { waitUntil: 'networkidle' });
+      const tg = await p.$eval('.vpanel a.tg-video', (a) => a.href).catch(() => '');
+      if (tg !== 'https://t.me/+ptNwEiGDnXBkNWRi') fail(`урок ${L.n}: нет ссылки на Telegram-канал с видео`);
       const btn = p.locator('.vpanel [data-memo-dl]');
       if (!(await btn.isVisible())) { fail(`урок ${L.n}: нет кнопки «Скачать памятку» у видео`); continue; }
       const [dl] = await Promise.all([p.waitForEvent('download'), btn.click()]);

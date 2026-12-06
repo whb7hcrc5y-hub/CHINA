@@ -30,6 +30,10 @@ export const CONFIG = {
   //   1: { type: 'bunny', videoId: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx' },
   // Пока видео не указано, на странице урока показывается место для видео,
   // а кнопки «Скачать памятку» и ссылки на приложения работают уже сейчас.
+  // Видео уроков хранятся в Telegram‑канале курса. Пока у урока не указано своё видео
+  // в lessonVideos, на месте видео показывается кнопка перехода в этот канал.
+  videoChannelUrl: 'https://t.me/+ptNwEiGDnXBkNWRi',
+
   lessonVideos: {
     1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null,
   },

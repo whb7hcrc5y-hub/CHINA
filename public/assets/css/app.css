@@ -439,6 +439,16 @@ svg[viewBox="0 0 24 24"]{fill:none;stroke:currentColor;stroke-width:1.8;stroke-l
 .codes-ex .cp:last-child{margin-right:0}
 @media (min-width:560px){.codes-ex{grid-template-columns:1fr 1fr}.cmd{grid-template-columns:1fr auto;align-items:center}}
 
+/* видео в Telegram */
+.tg-video{aspect-ratio:auto!important;min-height:230px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;text-decoration:none;color:var(--text);
+  background:radial-gradient(80% 90% at 50% 30%,rgba(42,171,238,.22),transparent 70%),linear-gradient(135deg,var(--deep-1),var(--bg))!important}
+.tg-video:hover{color:var(--text)}
+.tg-ico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#2aabee;box-shadow:0 0 0 8px rgba(42,171,238,.15)}
+.tg-ico svg{width:30px;height:30px;fill:#fff}
+.tg-video b{font:800 17px var(--f-head)}
+.tg-video small{color:var(--muted);font-size:13px}
+.tg-btn{--h:44px;margin-top:4px}
+
 /* video panel (начало урока) */
 .vpanel{margin:18px 0 6px;padding:14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);scroll-margin-top:calc(var(--top-h) + 12px)}
 .vpanel .video{margin:0 0 12px}

@@ -243,7 +243,7 @@ function lessonView(L, secId) {
     </header>
     <div class="lesson-body"><div class="prose">
       <section class="vpanel" id="video" aria-label="Видеоурок и материалы">
-        ${videoHtml(CONFIG.lessonVideos?.[L.n], `Видеоурок ${pad(L.n)} · ${L.title}`, 'Видео к этому уроку появится здесь. Памятку можно скачать уже сейчас.')}
+        ${videoHtml(CONFIG.lessonVideos?.[L.n] || (CONFIG.videoChannelUrl ? { type: 'telegram', url: CONFIG.videoChannelUrl } : null), `Видеоурок ${pad(L.n)} · ${L.title}`, 'Видео к этому уроку появится здесь. Памятку можно скачать уже сейчас.')}
         <div class="vp-row">
           <a class="btn btn-gold" href="${esc(L.memo.pdf || `/assets/memos/memo-${pad(L.n)}.pdf`)}" download="CN-Logistics-pamyatka-urok-${pad(L.n)}.pdf" data-memo-dl>${icon('download')}Скачать памятку (PDF)</a>
           <a class="btn btn-ghost" href="#/memo/${L.n}">${icon('doc')}Открыть памятку</a>
