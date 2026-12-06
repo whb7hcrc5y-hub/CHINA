@@ -110,7 +110,7 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
     const apps = await p.$$eval('.vp-apps a', (as) => as.map((a) => a.href));
     if (apps.length !== 2 || !apps.some((h) => h.includes('apps.apple.com/app/id414478124')) || !apps.some((h) => h.includes('play.google.com/store/apps/details?id=com.tencent.mm'))) fail('урок 1: ссылки на WeChat не найдены под видео');
     else console.log('  ✓ урок 1: ссылки App Store и Google Play под видео');
-    const chat = await p.$eval('a[href*="t.me/"]', (a) => a.href).catch(() => '');
+    const chat = await p.$eval('a[href*="t.me/+Sd2Wskva3zVjY2Ri"]', (a) => a.href).catch(() => '');
     if (!chat.includes('t.me/+Sd2Wskva3zVjY2Ri')) fail('ссылка на общий чат курса не найдена'); else console.log('  ✓ ссылка на общий чат курса');
     // Без входа памятка не скачивается
     const anon = await browser.newContext();
