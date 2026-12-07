@@ -238,6 +238,19 @@ await t('ссылка на видео выдаётся только вошедш
   const r2 = await a.get('/api/video?id=11111111-2222-3333-4444-555555555555'); assert.match(r2.data.url, /token=[a-f0-9]{64}&expires=\d+/);
 });
 
+console.log('\n▶ Пометки интерфейса (экскурсия)');
+await t('флаг экскурсии сохраняется в аккаунте и виден в /api/me; без входа нельзя', async () => {
+  const a = client(); await a.post('/api/login', { email: 'anna@test.by', password: 'third-pass-9' });
+  assert.deepEqual((await a.get('/api/me')).data.user.flags, {});
+  assert.equal((await a.post('/api/flag', { key: 'tour', value: 'done' })).status, 200);
+  assert.equal((await a.get('/api/me')).data.user.flags.tour, 'done');
+  assert.equal((await client().post('/api/flag', { key: 'tour', value: 'done' })).status, 401);
+});
+await t('неизвестную пометку сервер отклоняет', async () => {
+  const a = client(); await a.post('/api/login', { email: 'anna@test.by', password: 'third-pass-9' });
+  assert.equal((await a.post('/api/flag', { key: 'admin', value: '1' })).status, 400);
+});
+
 console.log('\n▶ Конфигурация');
 await t('без SESSION_SECRET платформа закрыта (а не открыта)', async () => {
   const s = process.env.SESSION_SECRET; delete process.env.SESSION_SECRET;

@@ -98,7 +98,7 @@ export default async function handler(req, context) {
     }
 
     // Дальше — только для вошедших
-    if (['me', 'redeem', 'password', 'video', 'rates', 'calc', 'updates', 'referral', 'referral/check'].includes(path)) {
+    if (['me', 'redeem', 'password', 'video', 'rates', 'calc', 'updates', 'referral', 'referral/check', 'flag'].includes(path)) {
       const u = await A.sessionUser(sessionTok);
       if (!u) return json(401, { ok: false, error: 'auth', message: 'Войдите в аккаунт.' }, clearAll);
       const st = A.userState(u);
@@ -115,6 +115,11 @@ export default async function handler(req, context) {
         const fresh = await A.changePassword(u, body.current, body.next);
         const session = await A.createSession(fresh, ua); // остальные устройства выходят
         return json(200, { ok: true }, await issue(fresh, session));
+      }
+      if (P('POST', 'flag')) {
+        await A.rateLimit('flag', u.id, 60, 3600);
+        const flags = await A.setFlag(u, body.key, body.value);
+        return json(200, { ok: true, flags });
       }
       if (P('GET', 'referral')) return json(200, { ok: true, ...(await R.partnerData(u, url.origin)) });
       if (P('POST', 'referral/check')) {

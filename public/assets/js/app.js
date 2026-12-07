@@ -13,6 +13,7 @@ import { mountHero } from './hero.js';
 import { initMusic } from './music.js';
 import { calcView } from './calc.js';
 import { UPDATES } from '../../content/updates.js';
+import { createOnboarding } from './onboarding.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view');
@@ -456,18 +457,30 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 
 /* ───────── Настройки: профиль, тема, музыка ───────── */
 const THEMES = [
-  { id: 'midnight', name: 'Midnight Gold', sub: 'синий · золото', c: ['#070a12', '#c9a96a', '#f2eee6', '#13254a'] },
-  { id: 'ivory', name: 'Ivory', sub: 'крем · шампань', c: ['#f6f1e7', '#b08a45', '#211b12', '#e6dac4'] },
-  { id: 'burgundy', name: 'Burgundy', sub: 'бордо · золото', c: ['#0d0507', '#cfa767', '#f6ece6', '#5c1424'] },
-  { id: 'graphite', name: 'Graphite', sub: 'графит · серебро', c: ['#0e0f11', '#c9ced6', '#f3f4f6', '#2a2c30'] },
+  { id: 'midnight', name: 'Midnight Gold', sub: 'синий · золото', c: ['#070a12', '#c9a96a', '#f2eee6', '#13254a'], desc: 'Тёмно‑синий фон и тёплое золото — спокойное оформление по умолчанию.' },
+  { id: 'ivory', name: 'Ivory', sub: 'крем · шампань', c: ['#f6f1e7', '#b08a45', '#211b12', '#e6dac4'], desc: 'Светлая кремовая тема с шампанским золотом — легче читать при дневном свете.' },
+  { id: 'burgundy', name: 'Burgundy', sub: 'бордо · золото', c: ['#0d0507', '#cfa767', '#f6ece6', '#5c1424'], desc: 'Глубокий бордовый фон с тёплым золотом — камерно и дорого.' },
+  { id: 'graphite', name: 'Graphite', sub: 'графит · серебро', c: ['#0e0f11', '#c9ced6', '#f3f4f6', '#2a2c30'], desc: 'Строгий графит и серебро, без цветных акцентов — максимально нейтрально.' },
   // Атмосферные темы — с анимированным фоном (/shared/fx.css, /shared/fx.js)
-  { id: 'chinese', fx: true, name: 'Chinese Style', sub: 'фонарики · фейерверки', c: ['#13070a', '#e4b35a', '#fdf3e4', '#a3161f'], pv: 'radial-gradient(70% 60% at 50% 0%,#a3161f,#13070a 70%)' },
-  { id: 'newyear', fx: true, name: 'New Year', sub: 'снег · огни', c: ['#06121f', '#ebc57c', '#f4f8fd', '#1d4a70'], pv: 'radial-gradient(70% 60% at 50% 0%,#1d4a70,#06121f 70%)' },
-  { id: 'cosmic', fx: true, name: 'Cosmic', sub: 'туманности · метеоры', c: ['#05040d', '#b9a6ff', '#f2f0ff', '#3c1b62'], pv: 'radial-gradient(40% 40% at 30% 40%,#5b3aa8,transparent 70%),radial-gradient(40% 40% at 75% 65%,#a0329a,transparent 70%),#05040d' },
-  { id: 'aurora', fx: true, name: 'Northern Lights', sub: 'северное сияние', c: ['#031216', '#62e6c2', '#effdfa', '#0b4c50'], pv: 'linear-gradient(100deg,transparent 15%,rgba(63,224,165,.7) 40%,rgba(70,189,230,.55) 60%,transparent 85%),#031216' },
-  { id: 'sakura', fx: true, name: 'Sakura', sub: 'лепестки · сад', c: ['#fbf3f4', '#b2546e', '#2b1a20', '#f2c3cf'], pv: 'radial-gradient(60% 60% at 100% 0%,#f2b3c4,#fbf3f4 70%)' },
-  { id: 'cyber', fx: true, name: 'Cyber China', sub: 'неон · технологии', c: ['#05060d', '#22e3f5', '#eef7ff', '#ff3d93'], pv: 'linear-gradient(rgba(34,227,245,.35) 1px,transparent 1px) 0 0/10px 10px,linear-gradient(90deg,rgba(255,61,147,.3) 1px,transparent 1px) 0 0/10px 10px,#05060d' },
+  { id: 'chinese', fx: true, name: 'Chinese Style', sub: 'фонарики · фейерверки', c: ['#13070a', '#e4b35a', '#fdf3e4', '#a3161f'], desc: 'Красно‑золотая атмосфера, мягкие золотые искры и свет фонарей.' },
+  { id: 'newyear', fx: true, name: 'New Year', sub: 'снег · огни', c: ['#06121f', '#ebc57c', '#f4f8fd', '#1d4a70'], desc: 'Холодные синие тона, падающий снег и праздничное свечение.' },
+  { id: 'cosmic', fx: true, name: 'Cosmic', sub: 'туманности · метеоры', c: ['#05040d', '#b9a6ff', '#f2f0ff', '#3c1b62'], desc: 'Глубокий космос: туманности, звёзды и фиолетовые переливы.' },
+  { id: 'aurora', fx: true, name: 'Northern Lights', sub: 'северное сияние', c: ['#031216', '#62e6c2', '#effdfa', '#0b4c50'], desc: 'Тёмный север и плавные зелёно‑бирюзовые ленты сияния.' },
+  { id: 'sakura', fx: true, name: 'Sakura', sub: 'лепестки · сад', c: ['#fbf3f4', '#b2546e', '#2b1a20', '#f2c3cf'], desc: 'Светлая восточная тема, розовый сад и падающие лепестки сакуры.' },
+  { id: 'cyber', fx: true, name: 'Cyber China', sub: 'неон · технологии', c: ['#05060d', '#22e3f5', '#eef7ff', '#ff3d93'], desc: 'Технологичная сетка и неоновые бирюзово‑розовые акценты.' },
 ];
+// Миниатюра настоящего интерфейса: наследует реальные переменные темы через data-theme —
+// цвета всегда совпадают с темами из themes.css, дублировать их не нужно.
+function themeMini(id, size = 'sm') {
+  return `<span class="tmini tmini-${size}" data-theme="${id}" aria-hidden="true">
+    <span class="tmini-fx"></span>
+    <span class="tmini-bar"><span class="tmini-mk">CN</span><span class="tmini-dots"><i></i><i></i><i></i></span></span>
+    <span class="tmini-body">
+      <span class="tmini-tile"><span class="tmini-th"></span><span class="tmini-tx"><s></s><s></s></span></span>
+      <span class="tmini-row"><span class="tmini-btn"></span><span class="tmini-btn ghost"></span></span>
+    </span>
+  </span>`;
+}
 const settings = $('#settings');
 const curTheme = () => document.documentElement.getAttribute('data-theme') || 'midnight';
 function setTheme(id) {
@@ -477,20 +490,102 @@ function setTheme(id) {
   renderThemes();
 }
 function renderThemes() {
-  const card = (t) => `<button type="button" class="theme-card${t.fx ? ' fx' : ''}" role="radio" aria-checked="${curTheme() === t.id}" data-theme-id="${t.id}">
-    <span class="pv" style="background:${t.pv || t.c[0]}"><i style="background:${t.c[2]}"></i><i style="background:${t.c[2]}"></i><em style="background:${t.c[1]}"></em><u style="background:${t.c[3]}"></u></span>
-    <b>${t.name}</b><small>${t.sub}</small></button>`;
+  const cur = curTheme();
+  const card = (t) => `<div class="theme-wrap">
+    <button type="button" class="theme-card${t.fx ? ' fx' : ''}" role="radio" aria-checked="${cur === t.id}" data-theme-id="${t.id}">
+      ${themeMini(t.id, 'sm')}
+      <b>${t.name}</b><small>${t.sub}</small></button>
+    <button type="button" class="tc-zoom" data-zoom-theme="${t.id}" aria-label="Увеличить предпросмотр: ${t.name}"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4-4M10.5 7.5v6M7.5 10.5h6"/></svg></button>
+  </div>`;
   $('#themes').innerHTML = `<p class="themes-group">Атмосферные · с анимацией</p>${THEMES.filter((t) => t.fx).map(card).join('')}<p class="themes-group">Классические</p>${THEMES.filter((t) => !t.fx).map(card).join('')}`;
   const sw = $('#fxEnabled'); if (sw) sw.checked = !window.CNFX || window.CNFX.enabled();
 }
 $('#fxEnabled')?.addEventListener('change', (e) => window.CNFX?.set(e.target.checked));
-$('#themes').addEventListener('click', (e) => { const b = e.target.closest('[data-theme-id]'); if (b) setTheme(b.dataset.themeId); });
+$('#themes').addEventListener('click', (e) => {
+  const z = e.target.closest('[data-zoom-theme]'); if (z) { openThemePreview(z.dataset.zoomTheme); return; }
+  const b = e.target.closest('[data-theme-id]'); if (b) setTheme(b.dataset.themeId);
+});
+
+/* ───────── Большой предпросмотр темы ─────────
+   Показывает крупный образец интерфейса темы. Пока пользователь только смотрит,
+   его настоящая тема не меняется — применяется лишь по кнопке «Применить». */
+let prevDlg = null, prevId = null;
+function buildThemePreview() {
+  prevDlg = document.createElement('div');
+  prevDlg.className = 'drawer tprev';
+  prevDlg.id = 'themePrev';
+  prevDlg.setAttribute('role', 'dialog');
+  prevDlg.setAttribute('aria-modal', 'true');
+  prevDlg.setAttribute('aria-label', 'Предпросмотр темы');
+  prevDlg.hidden = true;
+  prevDlg.innerHTML = `<div class="drawer-backdrop" data-close></div>
+    <div class="tprev-panel">
+      <button class="icon-btn tprev-x" type="button" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="tprev-stage" id="tprevStage"></div>
+      <div class="tprev-info"><h3 id="tprevName"></h3><p id="tprevDesc"></p>
+        <p class="tprev-fx" id="tprevFx" hidden><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Эта тема добавляет живой анимированный фон. Отключить можно переключателем «Анимации темы».</span></p></div>
+      <div class="tprev-nav">
+        <button class="icon-btn" type="button" data-prev aria-label="Предыдущая тема"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="btn btn-gold tprev-apply" type="button" data-apply></button>
+        <button class="icon-btn" type="button" data-next aria-label="Следующая тема"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>`;
+  document.body.appendChild(prevDlg);
+  prevDlg.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) return closeThemePreview();
+    if (e.target.closest('[data-prev]')) return stepThemePreview(-1);
+    if (e.target.closest('[data-next]')) return stepThemePreview(1);
+    if (e.target.closest('[data-apply]')) { setTheme(prevId); closeThemePreview(); toast('Тема применена.', [], 'check'); }
+  });
+}
+function fillThemePreview() {
+  const t = THEMES.find((x) => x.id === prevId);
+  $('#tprevStage').innerHTML = themeMini(t.id, 'lg');
+  $('#tprevName').textContent = t.name;
+  $('#tprevDesc').textContent = t.desc;
+  $('#tprevFx').hidden = !t.fx;
+  const applied = curTheme() === t.id;
+  const apply = prevDlg.querySelector('[data-apply]');
+  apply.textContent = applied ? 'Эта тема уже выбрана' : 'Применить эту тему';
+  apply.disabled = applied;
+}
+function openThemePreview(id) {
+  if (!prevDlg) buildThemePreview();
+  prevId = id; fillThemePreview();
+  prevDlg.hidden = false; document.body.style.overflow = 'hidden';
+  prevDlg.querySelector('.tprev-x').focus();
+}
+function stepThemePreview(dir) {
+  const i = THEMES.findIndex((x) => x.id === prevId);
+  prevId = THEMES[(i + dir + THEMES.length) % THEMES.length].id;
+  fillThemePreview();
+}
+function closeThemePreview() {
+  if (!prevDlg || prevDlg.hidden) return;
+  prevDlg.hidden = true;
+  if (settings.hidden) document.body.style.overflow = '';
+}
+document.addEventListener('keydown', (e) => {
+  if (prevDlg && !prevDlg.hidden) {
+    if (e.key === 'Escape') { e.stopPropagation(); closeThemePreview(); }
+    if (e.key === 'ArrowLeft') stepThemePreview(-1);
+    if (e.key === 'ArrowRight') stepThemePreview(1);
+  }
+});
 function renderProfile() {
   const el = $('#profile');
   if (!ME) { el.innerHTML = '<span class="muted">Локальный предпросмотр: вход не выполнен.</span>'; return; }
   const until = ME.accessUntil ? new Date(ME.accessUntil).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : 'бессрочно';
   el.innerHTML = `<b>${esc(ME.name)}</b><small>${esc(ME.email)}</small><span class="badge ${ME.state === 'active' ? 'done' : 'progress'}">Доступ ${ME.state === 'active' ? 'активен' : 'истёк'} · до ${esc(until)}</span>`;
 }
+/* Личные пометки интерфейса (экскурсия пройдена и т.п.) — хранятся в аккаунте, не влияют на доступ */
+async function saveFlag(key, value) {
+  if (ME) ME.flags = { ...(ME.flags || {}), [key]: value };
+  try { await fetch('/api/flag', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, value }) }); } catch {}
+}
+const onboarding = createOnboarding({ getMe: () => ME, saveFlag, openSettings: () => openSettings(), closeSettings: () => closeSettings() });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-start-tour]')) { closeSettings(); setTimeout(() => onboarding.startTour(), 260); } });
+
 let lastFocusSet = null;
 function openSettings() { closeDrawer(); lastFocusSet = document.activeElement; renderThemes(); renderProfile(); settings.hidden = false; document.body.style.overflow = 'hidden'; settings.querySelector('.drawer-head [data-close]').focus(); }
 function closeSettings() { if (settings.hidden) return; settings.hidden = true; document.body.style.overflow = ''; lastFocusSet?.focus?.({ preventScroll: true }); }
@@ -556,7 +651,7 @@ async function checkUpdates() {
 if (reduceMotion()) document.documentElement.classList.add('reduce-motion');
 updateProgress();
 route();
-checkSession().then(checkUpdates);
+checkSession().then(() => { checkUpdates(); onboarding.maybeWelcome(); });
 const music = initMusic({ toast, toastBusy: () => !toastEl.hidden });
 const musicSw = $('#musicEnabled');
 music.onChange(({ disabled }) => { musicSw.checked = !disabled; });

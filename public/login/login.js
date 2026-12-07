@@ -43,6 +43,8 @@
       let out = {}; try { out = await res.json(); } catch {}
       if (res.ok && out.ok) {
         const st = out.user?.state;
+        // Приветственная анимация и экскурсия — только после первой активации кода (регистрации), не при обычном входе
+        if (form.id === 'f-reg' && st === 'active') { try { sessionStorage.setItem('cn-welcome', '1'); } catch {} }
         location.replace(st && st !== 'active' ? '/account/' : (out.next || next || '/'));
         return;
       }

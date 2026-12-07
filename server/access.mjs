@@ -88,9 +88,21 @@ export async function destroySession(token) {
 async function bumpSessions(u) { u.sv = (u.sv || 0) + 1; }
 
 export function publicUser(u) {
-  return { id: u.id, name: u.name, email: u.email, state: userState(u), accessUntil: u.accessUntil || 0, createdAt: u.createdAt, codes: (u.codes || []).map((c) => maskCode(c)) };
+  return { id: u.id, name: u.name, email: u.email, state: userState(u), accessUntil: u.accessUntil || 0, createdAt: u.createdAt, codes: (u.codes || []).map((c) => maskCode(c)), flags: u.flags || {} };
 }
 const maskCode = (c) => c.replace(/^(\w{4}-)\w{4}-/, '$1••••-');
+
+/** Личные пометки интерфейса ученика (например, пройдена ли вводная экскурсия).
+    Не влияет на доступ, коды и прогресс обучения. Хранится в аккаунте, переживает обновления сайта. */
+const FLAG_KEYS = new Set(['tour']);
+export async function setFlag(u, key, value) {
+  if (!FLAG_KEYS.has(String(key))) fail(400, 'bad_flag', 'Неизвестная настройка.');
+  const db = await getDb();
+  const fresh = (await db.get(`users/${u.id}`)) || u;
+  fresh.flags = { ...(fresh.flags || {}), [key]: String(value ?? '').slice(0, 40) };
+  await db.set(`users/${u.id}`, fresh);
+  return fresh.flags;
+}
 
 /* ───────── Коды ───────── */
 async function loadCode(raw) {

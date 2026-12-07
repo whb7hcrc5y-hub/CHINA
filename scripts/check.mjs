@@ -21,7 +21,7 @@ const routes = ['#/', '#/lessons', '#/search?q=адрес', ...LESSONS.flatMap((
 for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['планшет', { viewport: { width: 820, height: 1180 } }], ['компьютер', { viewport: { width: 1440, height: 900 } }]]) {
   console.log(`\n▶ ${name}`);
   const ctx = await browser.newContext(opts);
-  await ctx.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('cn-course-v1', JSON.stringify({ prompted: true })); } });
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('cn-course-v1', JSON.stringify({ prompted: true })); localStorage.setItem('cn-tour-done', 'done'); } });
   const p = await ctx.newPage();
   // Сценарий ученика через настоящие формы: админ создаёт код → ученик активирует его
   const adm = await ctx.request.post(BASE + 'api/admin/login', { data: { password: process.env.ADMIN_PASSWORD } });
@@ -169,6 +169,50 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
     const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (ov > 1) fail(`калькулятор ${route}: горизонтальная прокрутка`);
   }
+  // ── Приветствие и экскурсия первого запуска ──
+  await p.goto(BASE, { waitUntil: 'networkidle' });
+  await p.evaluate(() => sessionStorage.setItem('cn-welcome', '1'));
+  await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(2600);
+  if (!(await p.locator('.cnw-offer:visible').count())) fail('после первой активации не показано приглашение на экскурсию');
+  else console.log('  ✓ после первой активации показывается приветствие и предложение экскурсии');
+  await p.click('.cnw-offer [data-start]');
+  await p.waitForSelector('.cn-welcome', { state: 'detached' }).catch(() => {});
+  await p.waitForSelector('.cnt-card', { timeout: 5000 }); await p.waitForTimeout(400);
+  for (let s = 1; s <= 5; s++) {
+    await p.waitForTimeout(400);
+    const box = await p.locator('.cnt-ring').boundingBox().catch(() => null);
+    if (!box || box.width < 10 || box.height < 10) fail(`экскурсия шаг ${s}: подсветка не попала на элемент`);
+    if (s < 5) await p.click('.cnt-card [data-next]');
+  }
+  console.log('  ✓ все 5 шагов экскурсии подсветили реальные элементы');
+  await p.click('.cnt-card [data-next]'); await p.waitForTimeout(300);
+  if (!(await p.locator('.cnt-final:visible').count())) fail('нет финального экрана экскурсии');
+  await p.click('.cnt-final [data-done]'); await p.waitForTimeout(300);
+  if (await p.locator('.cn-tour').count()) fail('экскурсия не закрылась после завершения');
+  const flag = await (await ctx.request.get(BASE + 'api/me')).json();
+  if (flag.user?.flags?.tour !== 'done') fail('флаг прохождения экскурсии не сохранён в аккаунте');
+  else console.log('  ✓ экскурсия завершается и сохраняется в аккаунте');
+  // повторная загрузка без флага cn-welcome — экскурсия не навязывается
+  await p.goto(BASE, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+  if (await p.locator('.cn-welcome, .cn-tour').count()) fail('экскурсия навязывается при обычном входе');
+  else console.log('  ✓ при обычном входе экскурсия не показывается');
+  // ручной запуск из настроек
+  await p.click('#settingsBtnBottom'); await p.waitForTimeout(300);
+  await p.click('[data-start-tour]'); await p.waitForTimeout(500);
+  if (!(await p.locator('.cn-tour .cnt-card:visible').count())) fail('экскурсия не запускается из настроек');
+  else console.log('  ✓ экскурсию можно запустить вручную из настроек');
+  await p.click('.cnt-card [data-skip]'); await p.waitForTimeout(200);
+  // большой предпросмотр темы не меняет текущую тему, пока не нажата «Применить»
+  const before = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  await p.click('#settingsBtnBottom'); await p.waitForTimeout(300);
+  await p.locator('[data-zoom-theme="cyber"]').click(); await p.waitForTimeout(300);
+  if (!(await p.locator('.tprev-panel:visible').count())) fail('большой предпросмотр темы не открылся');
+  if ((await p.evaluate(() => document.documentElement.getAttribute('data-theme'))) !== before) fail('предпросмотр изменил тему до нажатия «Применить»');
+  else console.log('  ✓ предпросмотр темы не меняет оформление, пока не нажата «Применить»');
+  await p.click('.tprev [data-apply]'); await p.waitForTimeout(300);
+  if ((await p.evaluate(() => document.documentElement.getAttribute('data-theme'))) !== 'cyber') fail('«Применить» не сменил тему');
+  else console.log('  ✓ кнопка «Применить» в предпросмотре меняет тему');
+
   if (errs.length) errs.forEach((e) => fail('ошибка: ' + e)); else console.log('  ✓ ошибок JS нет');
   await ctx.close();
 }
