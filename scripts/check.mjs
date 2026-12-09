@@ -126,6 +126,28 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
     await anon.close();
   }
   await p.goto(BASE + '#/', { waitUntil: 'networkidle' });
+  // Интерактивная карта доставки Китай → Москва → Беларусь
+  await p.waitForSelector('.dm-pt', { timeout: 8000 });
+  if ((await p.locator('.dm-pt').count()) !== 3) fail('карта доставки: должно быть 3 точки');
+  await p.locator('.dm-pt[data-pt="2"] .dm-pt-hit').click();
+  await p.waitForTimeout(300);
+  const dmTitle = (await p.locator('.dmap-card h3').textContent()) || '';
+  if (!dmTitle.includes('Беларусь')) fail(`карта доставки: точка не переключилась (${dmTitle})`);
+  if ((await p.locator('.dmc-steps li').count()) !== 3) fail('карта доставки: нет шагов в карточке');
+  else if (name === 'телефон') console.log('  ✓ интерактивная карта доставки: 3 точки, карточки переключаются');
+  // Часы и счётчик времени
+  const clock = (await p.locator('.tc-time').first().textContent()) || '';
+  if (!/^\d{2}:\d{2}:\d{2}$/.test(clock)) fail(`часы показывают неверный формат (${clock})`);
+  const ses1 = await p.locator('.tc-ses').first().textContent();
+  await p.waitForTimeout(2300);
+  const ses2 = await p.locator('.tc-ses').first().textContent();
+  if (!(ses2 > ses1)) fail('счётчик времени текущего посещения не растёт');
+  const totBefore = await p.locator('.tc-tot').first().textContent();
+  await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(1200);
+  const totAfter = await p.locator('.tc-tot').first().textContent();
+  if (totAfter < totBefore) fail('суммарное время сбросилось после перезагрузки');
+  else if (name === 'телефон') console.log('  ✓ часы идут, время посещения растёт и сохраняется после перезагрузки');
+
   await p.locator('[data-start]').click();
   if (await p.locator('#drawer').isHidden()) fail('«Начать обучение» не открывает содержание');
   if (errs.length) errs.forEach((e) => fail('ошибка: ' + e)); else console.log('  ✓ ошибок JS и 404 нет');

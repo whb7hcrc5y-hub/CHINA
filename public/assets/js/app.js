@@ -14,6 +14,8 @@ import { initMusic } from './music.js';
 import { calcView } from './calc.js';
 import { UPDATES } from '../../content/updates.js';
 import { createOnboarding } from './onboarding.js';
+import { mountDeliveryMap } from './delivery-map.js';
+import { startTimekeeper, timekeeper, fmtHMS, fmtClock } from './timekeeper.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view');
@@ -129,6 +131,24 @@ function setNav(key) {
   document.querySelectorAll('.bottombar [data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === key));
 }
 
+/* ───────── Часы и время на сайте ───────── */
+function renderTimeWidget(el) {
+  el.classList.add('timecard');
+  el.innerHTML = `<div class="tc-clock"><span class="tc-dot" aria-hidden="true"></span><div><span class="tc-time">—</span><span class="tc-date"></span></div></div>
+    <div class="tc-stats">
+      <div><small>Это посещение</small><b class="tc-ses">00:00:00</b></div>
+      <div><small>Всего на сайте</small><b class="tc-tot">00:00:00</b></div>
+    </div>`;
+  const time = el.querySelector('.tc-time'), date = el.querySelector('.tc-date'), ses = el.querySelector('.tc-ses'), tot = el.querySelector('.tc-tot');
+  return timekeeper.subscribe((st) => {
+    time.textContent = fmtClock(st.clock);
+    date.textContent = st.clock.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+    ses.textContent = fmtHMS(st.session); tot.textContent = fmtHMS(st.total);
+    el.classList.toggle('idle', !!st.idle);
+  });
+}
+function mountTimeWidgets(root) { const subs = [...root.querySelectorAll('[data-time-widget]')].map(renderTimeWidget); return () => subs.forEach((u) => u && u()); }
+
 let lastPathKey = '';
 function route() {
   const { parts, q } = parse();
@@ -148,6 +168,7 @@ function route() {
   else if (parts[0] === 'calc') { document.body.classList.add('has-side'); calcView(view, parts[1]); setNav('calc'); }
   else { homeView(); setNav('home'); }
   renderSidebar();
+  cleanup.push(mountTimeWidgets(view));
   view.classList.remove('view-enter'); void view.offsetWidth; view.classList.add('view-enter');
   reveal(view);
   if (parts[0] !== 'lesson' || !parts[2]) window.scrollTo(0, 0);
@@ -202,6 +223,14 @@ function homeView() {
     <div class="journey reveal">${['Регистрация', 'Оплата', 'Выбор товара', 'Заказ', 'Китайский склад', 'Карго', 'Международная доставка', 'Москва', 'Беларусь', 'Получение'].map((x) => `<span>${x}</span>`).join('<i></i>')}</div>
   </section>
 
+  <section class="section" aria-label="Интерактивная карта доставки" style="padding-top:0">
+    <div class="delivery-map reveal" data-delivery-map></div>
+  </section>
+
+  <section class="section" aria-label="Часы и время на сайте" style="padding-top:0">
+    <div class="timecard reveal" data-time-widget></div>
+  </section>
+
   <section class="section" aria-labelledby="memoTitle" style="padding-top:0">
     <div class="section-head reveal"><p class="eyebrow">Памятки</p><h2 id="memoTitle">Шпаргалки к каждому уроку</h2><p>Откройте на сайте, скачайте в PDF или распечатайте.</p></div>
     <div class="memo-grid">${LESSONS.map((l) => `<a class="memo-link reveal" href="#/memo/${l.n}"><span class="memo-ico" style="color:${l.accent}">${pad(l.n)}</span><span><b>${esc(l.memo.title.join(' '))}</b><small>Памятка к уроку ${l.n}</small></span></a>`).join('')}</div>
@@ -210,6 +239,7 @@ function homeView() {
   view.querySelector('[data-start]').addEventListener('click', openDrawer);
   $('#topbar').classList.add('on-hero');
   cleanup.push(mountHero(view.querySelector('.hero')));
+  const dm = view.querySelector('[data-delivery-map]'); if (dm) cleanup.push(mountDeliveryMap(dm));
   const onS = () => $('#topbar').classList.toggle('on-hero', scrollY < 40);
   addEventListener('scroll', onS, { passive: true });
   cleanup.push(() => removeEventListener('scroll', onS));
@@ -649,6 +679,8 @@ async function checkUpdates() {
 
 /* ───────── Init ───────── */
 if (reduceMotion()) document.documentElement.classList.add('reduce-motion');
+startTimekeeper();
+mountTimeWidgets(settings); // блок в настройках — постоянный
 updateProgress();
 route();
 checkSession().then(() => { checkUpdates(); onboarding.maybeWelcome(); });
