@@ -178,19 +178,33 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   // вход сохраняется без повторного кода
   await p.goto(BASE + 'account/', { waitUntil: 'networkidle' });
   if (p.url().includes('/login')) fail('сессия потеряна'); else console.log('  ✓ ученик остаётся в аккаунте без повторного ввода кода');
-  // калькуляторы
-  for (const route of ['msk', 'by']) {
+  // калькуляторы: основной маршрут по умолчанию — Китай → Москва → Беларусь
+  await p.goto(BASE + '#/calc', { waitUntil: 'networkidle' });
+  const activeTitle = (await p.locator('.calc-pick.active b').textContent().catch(() => '')) || '';
+  if (!activeTitle.includes('Беларусь')) fail(`по умолчанию должен открываться основной маршрут (Беларусь), открыт: ${activeTitle}`);
+  else console.log('  ✓ по умолчанию открывается основной маршрут Китай → Москва → Беларусь');
+  for (const route of ['by', 'msk']) {
     await p.goto(BASE + `#/calc/${route}`, { waitUntil: 'networkidle' });
     await p.fill('[name=totalWeight]', '10'); await p.fill('.ci-card [name=price]', '100'); await p.selectOption('.ci-card [name=currency]', 'CNY'); await p.fill('.ci-card [name=weight]', '2');
-    await p.click('.calc-go'); await p.waitForSelector('.cr-total', { timeout: 8000 }).catch(() => {});
-    const txt = (await p.locator('.cr-total b').textContent().catch(() => '')) || '';
     // тестовые курсы: USD 2,9, RUB 0,036, CNY 0,4 BYN
     const party = 3 * 10 * 2.9 + 200 * 0.036 + (route === 'by' ? 16 + 1.7 * 10 : 0);
     const want = (100 * 0.4 + (party / 10) * 2).toFixed(2).replace('.', ',');
+    await p.click('.calc-go');
+    await p.waitForSelector('.cr-total b', { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(900); // даём анимации «набега» числа завершиться
+    const txt = (await p.locator('.cr-total b').textContent().catch(() => '')) || '';
     if (!txt.includes(want)) fail(`калькулятор ${route}: ожидалось ${want}, получено ${txt}`); else console.log(`  ✓ калькулятор ${route === 'msk' ? 'Китай → Москва' : 'Китай → Москва → Беларусь'}: ${txt.trim()} BYN — совпадает с ручным расчётом`);
+    if (route === 'by' && (await p.locator('.cr-legs .cr-leg').count()) < 3) fail('нет разбивки доставки по участкам (Китай→Москва / Москва→Беларусь)');
     const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (ov > 1) fail(`калькулятор ${route}: горизонтальная прокрутка`);
   }
+  // быстрый калькулятор «Стоимость товара»
+  await p.goto(BASE + '#/calc/item', { waitUntil: 'networkidle' });
+  await p.fill('.item-calc [name=price]', '100'); await p.selectOption('.item-calc [name=currency]', 'CNY'); await p.fill('.item-calc [name=qty]', '2');
+  await p.waitForSelector('.item-res .cr-total b', { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(900); // анимация «набега» числа
+  const itemTxt = (await p.locator('.item-res .cr-total b').textContent().catch(() => '')) || '';
+  if (!itemTxt.includes('80,00')) fail(`быстрый калькулятор «Стоимость товара»: ожидалось 80,00, получено ${itemTxt}`); else console.log('  ✓ «Стоимость товара»: 100 CNY × 2 × 0,4 = 80,00 BYN');
   // ── Приветствие и экскурсия первого запуска ──
   await p.goto(BASE, { waitUntil: 'networkidle' });
   await p.evaluate(() => sessionStorage.setItem('cn-welcome', '1'));
@@ -247,7 +261,7 @@ for (const [name, opts] of [['телефон', { ...devices['iPhone 13'] }], ['�
   const code = (await (await ctx.request.post(BASE + 'api/admin/codes', { data: { days: 30 } })).json()).codes[0].code;
   await ctx.request.post(BASE + 'api/register', { data: { code, name: 'Темы', email: 'themes@check.by', password: 'theme-pass-1' } });
   console.log('\n▶ темы');
-  for (const th of ['midnight', 'ivory', 'burgundy', 'graphite', 'chinese', 'newyear', 'cosmic', 'aurora', 'sakura', 'cyber']) {
+  for (const th of ['premium', 'chinamodern', 'minimal', 'future', 'midnight', 'ivory', 'burgundy', 'graphite', 'chinese', 'newyear', 'cosmic', 'aurora', 'sakura', 'cyber']) {
     await p.goto(BASE + '#/lesson/2', { waitUntil: 'networkidle' });
     await p.evaluate((t) => { localStorage.setItem('cn-theme', t); }, th);
     await p.reload({ waitUntil: 'networkidle' });

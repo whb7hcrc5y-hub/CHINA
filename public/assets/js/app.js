@@ -487,6 +487,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 
 /* ───────── Настройки: профиль, тема, музыка ───────── */
 const THEMES = [
+  // Премиум — новые оформления (меняют весь интерфейс)
+  { id: 'premium', group: 'premium', name: 'Premium Dark', sub: 'тёмно‑синий · золото', c: ['#070b18', '#d4b071', '#f4f0e8', '#182a52'], desc: 'Премиальный тёмно‑синий с тёплым золотом и глубокими тенями.' },
+  { id: 'chinamodern', group: 'premium', name: 'China Modern', sub: 'красный · золото', c: ['#140709', '#e0b45e', '#fbf0e6', '#781622'], desc: 'Современный китайский стиль — сдержанные красно‑золотые детали без перегруза.' },
+  { id: 'minimal', group: 'premium', name: 'Minimal Light', sub: 'светлый · минимализм', c: ['#f4f5f7', '#3f4a5e', '#1a1f29', '#e7eaee'], desc: 'Чистый светлый интерфейс, аккуратная типографика и нейтральные акценты.' },
+  { id: 'future', group: 'premium', name: 'Future Logistics', sub: 'стекло · свечения', c: ['#070a16', '#54cfe0', '#eef4ff', '#15306a'], desc: 'Технологичный стиль: стеклянные поверхности и мягкие бирюзово‑фиолетовые свечения.' },
   { id: 'midnight', name: 'Midnight Gold', sub: 'синий · золото', c: ['#070a12', '#c9a96a', '#f2eee6', '#13254a'], desc: 'Тёмно‑синий фон и тёплое золото — спокойное оформление по умолчанию.' },
   { id: 'ivory', name: 'Ivory', sub: 'крем · шампань', c: ['#f6f1e7', '#b08a45', '#211b12', '#e6dac4'], desc: 'Светлая кремовая тема с шампанским золотом — легче читать при дневном свете.' },
   { id: 'burgundy', name: 'Burgundy', sub: 'бордо · золото', c: ['#0d0507', '#cfa767', '#f6ece6', '#5c1424'], desc: 'Глубокий бордовый фон с тёплым золотом — камерно и дорого.' },
@@ -513,10 +518,20 @@ function themeMini(id, size = 'sm') {
 }
 const settings = $('#settings');
 const curTheme = () => document.documentElement.getAttribute('data-theme') || 'midnight';
+let themeFlashEl = null, themeAnimT = 0;
+function flashTheme() {
+  if (reduceMotion()) return;
+  if (!themeFlashEl) { themeFlashEl = document.createElement('div'); themeFlashEl.id = 'themeFlash'; themeFlashEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(themeFlashEl); }
+  themeFlashEl.classList.remove('run'); void themeFlashEl.offsetWidth; themeFlashEl.classList.add('run');
+  document.documentElement.classList.add('theme-anim');
+  clearTimeout(themeAnimT); themeAnimT = setTimeout(() => document.documentElement.classList.remove('theme-anim'), 500);
+}
 function setTheme(id) {
+  const changed = curTheme() !== id;
   document.documentElement.setAttribute('data-theme', id);
   try { localStorage.setItem('cn-theme', id); } catch {}
-  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = THEMES.find((t) => t.id === id).c[0];
+  const meta = document.querySelector('meta[name=theme-color]'); const t = THEMES.find((x) => x.id === id); if (meta && t) meta.content = t.c[0];
+  if (changed) flashTheme();
   renderThemes();
 }
 function renderThemes() {
@@ -527,7 +542,10 @@ function renderThemes() {
       <b>${t.name}</b><small>${t.sub}</small></button>
     <button type="button" class="tc-zoom" data-zoom-theme="${t.id}" aria-label="Увеличить предпросмотр: ${t.name}"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4-4M10.5 7.5v6M7.5 10.5h6"/></svg></button>
   </div>`;
-  $('#themes').innerHTML = `<p class="themes-group">Атмосферные · с анимацией</p>${THEMES.filter((t) => t.fx).map(card).join('')}<p class="themes-group">Классические</p>${THEMES.filter((t) => !t.fx).map(card).join('')}`;
+  const premium = THEMES.filter((t) => t.group === 'premium');
+  const atmo = THEMES.filter((t) => t.fx && t.group !== 'premium');
+  const classic = THEMES.filter((t) => !t.fx && t.group !== 'premium');
+  $('#themes').innerHTML = `<p class="themes-group">Премиум · новые</p>${premium.map(card).join('')}<p class="themes-group">Атмосферные · с анимацией</p>${atmo.map(card).join('')}<p class="themes-group">Классические</p>${classic.map(card).join('')}`;
   const sw = $('#fxEnabled'); if (sw) sw.checked = !window.CNFX || window.CNFX.enabled();
 }
 $('#fxEnabled')?.addEventListener('change', (e) => window.CNFX?.set(e.target.checked));

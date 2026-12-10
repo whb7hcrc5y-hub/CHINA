@@ -1,7 +1,7 @@
 // Автотесты калькуляторов и курсов валют: npm test
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 
 process.env.CN_LOCAL_DB = 'memory';
 process.env.SESSION_SECRET = 'calc-test-secret-'.padEnd(48, 'q');
@@ -118,9 +118,12 @@ await t('тарифы карго в ответ не попадают', async () 
   const text = JSON.stringify(r.data);
   for (const w of ['cargoUsdPerKg', 'perKgByn', 'fixed', 'TARIFF', 'tariff']) assert.ok(!text.includes(w), w);
 });
-await t('тарифы карго отсутствуют в файлах сайта (public/)', () => {
+await t('тарифы карго отсутствуют в файлах ученика (public/, кроме защищённой админ-панели)', () => {
+  // Тарифы редактируются только в админ-панели (под паролем, значения приходят с сервера).
+  // В файлах, которые видит ученик, не должно быть ни ставок, ни даже их названий.
   const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-  for (const f of walk('public').filter((f) => /\.(js|html|json)$/.test(f))) assert.ok(!readFileSync(f, 'utf8').includes('cargoUsdPerKg'), f);
+  const files = walk('public').filter((f) => /\.(js|html|json)$/.test(f) && !f.includes(`${sep}admin${sep}`));
+  for (const f of files) { const src = readFileSync(f, 'utf8'); for (const w of ['cargoUsdPerKg', 'perKgByn']) assert.ok(!src.includes(w), `${f} содержит ${w}`); }
 });
 await t('курсы кешируются (повторный расчёт без нового запроса к НБ РБ)', async () => {
   const before = fetchCalls; await req('POST', '/api/calc', input); assert.equal(fetchCalls, before);
@@ -153,6 +156,35 @@ await t('админ публикует обновление — ученик е�
 await t('ученик не может публиковать обновления', async () => {
   cookies.delete('cn_admin');
   assert.equal((await req('POST', '/api/admin/updates', { version: '1.0', items: 'x' })).status, 401);
+});
+
+console.log('\n▶ Редактируемые тарифы и быстрый калькулятор');
+await t('GET /api/rates отдаёт курсы для быстрого калькулятора «Стоимость товара»', async () => {
+  await req('POST', '/api/login', { email: 'calc@test.by', password: 'password123' });
+  const r = await req('GET', '/api/rates');
+  assert.equal(r.status, 200);
+  assert.ok(r.data.byn && r.data.byn.USD > 0 && r.data.byn.CNY > 0 && r.data.byn.RUB > 0, JSON.stringify(r.data));
+});
+await t('ответ расчёта разбивает доставку на участки Китай→Москва и Москва→Беларусь', async () => {
+  const r = await req('POST', '/api/calc', input);
+  const L = r.data.result.legs;
+  assert.ok(L && L.chinaMoscow > 0 && L.moscowBelarus > 0 && L.extras > 0, JSON.stringify(L));
+  near(L.chinaMoscow + L.moscowBelarus + L.extras, L.total, 0.02);
+  near(L.moscowBelarus, 1.7 * 28 + 16, 0.02); // 1,70/кг × 28 + фикс. BYN-сборы Беларуси
+});
+await t('админ меняет тариф Москва→Беларусь — расчёт сразу учитывает новое значение', async () => {
+  cookies.clear();
+  await req('POST', '/api/admin/login', { password: process.env.ADMIN_PASSWORD });
+  const save = await req('POST', '/api/admin/tariffs', { by: { cargoUsdPerKg: 3, perKgByn: 2, fixed: [{ amount: 200, cur: 'RUB', leg: 'cn' }] }, msk: { cargoUsdPerKg: 3, fixed: [] } });
+  assert.equal(save.status, 200); assert.equal(save.data.tariffs.by.perKgByn, 2);
+  await req('POST', '/api/login', { email: 'calc@test.by', password: 'password123' });
+  const r = await req('POST', '/api/calc', input);
+  near(r.data.result.legs.moscowBelarus, 2 * 28, 0.02); // новая ставка 2 BYN/кг, BYN-сборы убраны
+  near(r.data.result.legs.moscowBelarusPerKg, 2, 1e-6);
+});
+await t('ученик не может менять тарифы', async () => {
+  cookies.delete('cn_admin');
+  assert.equal((await req('POST', '/api/admin/tariffs', { by: {} })).status, 401);
 });
 
 console.log(`\n✓ Калькуляторы и курсы: ${passed} проверок пройдено`);

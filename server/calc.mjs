@@ -1,16 +1,21 @@
-// Калькуляторы себестоимости. Тарифы хранятся ТОЛЬКО на сервере и не отправляются в браузер.
+// Калькуляторы себестоимости. Тарифы хранятся ТОЛЬКО на сервере и в интерфейс ученика
+// в виде отдельных «секретных» ставок не попадают. Их можно менять в админ‑панели
+// (settings/tariffs в базе), а не править код. Значения по умолчанию — ниже.
 //
-// Логика (одинаковая для обоих калькуляторов):
-//   расходы партии = карго (USD/кг × общий вес) + фиксированные расходы НА ВСЮ ПАРТИЮ + такси
+// Логика полного расчёта (калькулятор «Полная стоимость груза»):
+//   расходы партии = карго Китай→Москва (USD/кг × общий вес) + доставка Москва→Беларусь
+//                    (BYN/кг × общий вес, только маршрут by) + фиксированные сборы + такси
 //   логистика за 1 кг = расходы партии / общий вес партии
 //   доля товара = логистика за 1 кг × расчётный вес товара   (пропорционально весу)
 //   себестоимость = закупочная стоимость товара + доля товара
 // Закупочная стоимость в расходы партии НЕ входит. Расчётная валюта — BYN.
 // Тарификация по фактическому весу; объёмный вес — только справочно.
+import { getDb } from './store.mjs';
 
+// Значения по умолчанию. fixed[].leg: 'cn' — участок Китай→Москва, 'by' — Москва→Беларусь.
 export const TARIFFS = {
-  msk: { cargoUsdPerKg: 3, fixed: [{ amount: 200, cur: 'RUB' }] },
-  by: { cargoUsdPerKg: 3, perKgByn: 1.7, fixed: [{ amount: 200, cur: 'RUB' }, { amount: 11, cur: 'BYN' }, { amount: 5, cur: 'BYN' }] },
+  msk: { cargoUsdPerKg: 3, perKgByn: 0, fixed: [{ amount: 200, cur: 'RUB', leg: 'cn' }] },
+  by: { cargoUsdPerKg: 3, perKgByn: 1.7, fixed: [{ amount: 200, cur: 'RUB', leg: 'cn' }, { amount: 11, cur: 'BYN', leg: 'by' }, { amount: 5, cur: 'BYN', leg: 'by' }] },
 };
 const CURS = ['BYN', 'USD', 'CNY', 'RUB'];
 export const VOL_DIVISOR = 5000;
@@ -25,15 +30,56 @@ const num = (v, name, { min = 0, max = 1e7, gt = false } = {}) => {
   return n;
 };
 
+/* ───── Редактируемые тарифы (админ‑панель). Форма базы совпадает с TARIFFS. ───── */
+const TARIFF_KEY = 'settings/tariffs';
+const cleanLeg = (l) => (l === 'by' ? 'by' : 'cn');
+const cleanCur = (c) => (CURS.includes(c) ? c : 'BYN');
+const posNum = (v, max = 1e6) => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= max ? n : null; };
+
+function normalizeTariffs(raw) {
+  const out = {};
+  for (const route of ['msk', 'by']) {
+    const d = TARIFFS[route];
+    const r = (raw && raw[route]) || {};
+    const cargo = posNum(r.cargoUsdPerKg, 1e4);
+    const perKg = posNum(r.perKgByn, 1e4);
+    let fixed = Array.isArray(r.fixed)
+      ? r.fixed.map((f) => ({ amount: posNum(f.amount), cur: cleanCur(f.cur), leg: cleanLeg(f.leg) })).filter((f) => f.amount != null).slice(0, 12)
+      : null;
+    out[route] = {
+      cargoUsdPerKg: cargo != null ? cargo : d.cargoUsdPerKg,
+      perKgByn: route === 'by' ? (perKg != null ? perKg : d.perKgByn) : 0,
+      fixed: fixed || d.fixed.map((f) => ({ ...f })),
+    };
+  }
+  return out;
+}
+
+/** Текущие тарифы: значения из базы поверх значений по умолчанию. */
+export async function getTariffs() {
+  try {
+    const db = await getDb();
+    const saved = await db.get(TARIFF_KEY);
+    return normalizeTariffs(saved);
+  } catch { return normalizeTariffs(null); }
+}
+/** Сохранение тарифов из админ‑панели. */
+export async function saveTariffs(body) {
+  const next = normalizeTariffs(body);
+  const db = await getDb();
+  await db.set(TARIFF_KEY, next);
+  return next;
+}
+
 /** Чистое распределение общих расходов по весу (используется и в тестах). */
 export function allocate(partyCost, totalWeight, itemWeight) {
   const perKg = partyCost / totalWeight;
   return { perKg, share: perKg * itemWeight };
 }
 
-export function calculate(input, rates) {
+export function calculate(input, rates, tariffs) {
   const route = input?.route === 'by' ? 'by' : input?.route === 'msk' ? 'msk' : bad('Неизвестный калькулятор.');
-  const T = TARIFFS[route];
+  const T = (tariffs && tariffs[route]) || TARIFFS[route];
   const R = rates.byn;
   const toByn = (amount, cur) => { if (!CURS.includes(cur) || !(R[cur] > 0)) bad('Неизвестная валюта.'); return amount * R[cur]; };
 
@@ -47,8 +93,11 @@ export function calculate(input, rates) {
   const taxiCur = taxiOn ? String(input.taxi.currency || 'RUB') : 'RUB';
   const taxiByn = taxiOn ? toByn(taxiAmount, taxiCur) : 0;
 
-  // Расходы всей партии (без стоимости товаров!)
-  const partyByn = T.cargoUsdPerKg * totalWeight * R.USD + (T.perKgByn || 0) * totalWeight + T.fixed.reduce((s, f) => s + toByn(f.amount, f.cur), 0) + taxiByn;
+  // Участки логистики (без стоимости товаров!). cn — Китай→Москва, by — Москва→Беларусь.
+  const fixedByn = (leg) => (T.fixed || []).filter((f) => (f.leg || 'cn') === leg).reduce((s, f) => s + toByn(f.amount, f.cur), 0);
+  const legCnByn = T.cargoUsdPerKg * totalWeight * R.USD + fixedByn('cn');
+  const legByByn = (T.perKgByn || 0) * totalWeight + fixedByn('by');
+  const partyByn = legCnByn + legByByn + taxiByn;
   const perKgByn = partyByn / totalWeight;
 
   let sumWeight = 0;
@@ -80,6 +129,11 @@ export function calculate(input, rates) {
   return {
     route, totalWeight, sumWeight, taxiIncluded: taxiOn && taxiAmount > 0,
     perKg: { byn: perKgByn, usd: usd(perKgByn) },
+    legs: { // участки общей логистики всей партии, BYN
+      chinaMoscow: round(legCnByn), moscowBelarus: round(legByByn), extras: round(taxiByn),
+      total: round(partyByn),
+      moscowBelarusPerKg: round(T.perKgByn || 0, 4), // для маршрута by — ставка за 1 кг (видна ученику по его же запросу)
+    },
     items: out.map((o) => ({ ...o, shareUsd: usd(o.shareByn), totalUsd: usd(o.totalByn), priceUsd: usd(o.priceByn) })),
     totals: { priceByn: out.reduce((s, o) => s + o.priceByn, 0), shareByn: out.reduce((s, o) => s + o.shareByn, 0), totalByn: out.reduce((s, o) => s + o.totalByn, 0) },
     rates: { date: rates.date, source: rates.source, stale: !!rates.stale, usdByn: R.USD },

@@ -24,7 +24,7 @@
     e.preventDefault();
     const msg = e.target.querySelector('.msg'); msg.textContent = '';
     const { res, d } = await api('/api/admin/login', { password: e.target.password.value });
-    if (res.ok && d.ok) { e.target.reset(); showApp(); load(); loadUpdates(); loadRefs(); } else msg.textContent = d.message || 'Ошибка входа.';
+    if (res.ok && d.ok) { e.target.reset(); showApp(); load(); loadUpdates(); loadRefs(); loadTariffs(); } else msg.textContent = d.message || 'Ошибка входа.';
   });
   $('#logout').addEventListener('click', async () => { await api('/api/admin/logout', {}); showLogin(); });
   $('#reload').addEventListener('click', () => load());
@@ -246,8 +246,58 @@
     if (!res.ok) alert(d.message || 'Ошибка'); loadRefs();
   });
 
+  /* ───── Тарифы калькулятора ───── */
+  const CUR = ['BYN', 'USD', 'CNY', 'RUB'];
+  const LEG = { cn: 'Китай → Москва', by: 'Москва → Беларусь' };
+  function fixedRow(f, route) {
+    f = f || { amount: '', cur: 'BYN', leg: 'cn' };
+    return `<div class="tar-fx" data-fx>
+      <input class="tf-amt" inputmode="decimal" value="${esc(f.amount)}" placeholder="0" aria-label="Сумма сбора">
+      <select class="tf-cur" aria-label="Валюта">${CUR.map((c) => `<option${c === f.cur ? ' selected' : ''}>${c}</option>`).join('')}</select>
+      ${route === 'by' ? `<select class="tf-leg" aria-label="Участок">${Object.entries(LEG).map(([k, v]) => `<option value="${k}"${k === (f.leg || 'cn') ? ' selected' : ''}>${v}</option>`).join('')}</select>` : '<input type="hidden" class="tf-leg" value="cn">'}
+      <button type="button" class="btn btn-ghost btn-sm" data-fx-del aria-label="Удалить сбор">✕</button></div>`;
+  }
+  function routeBlock(route, t) {
+    const title = route === 'by' ? 'Китай → Москва → Беларусь' : 'Китай → Москва';
+    return `<div class="tar-route" data-route="${route}">
+      <h3 class="sub-h">${title}</h3>
+      <label class="f"><span>Карго Китай → Москва, USD за 1 кг</span><input class="tar-cargo" inputmode="decimal" value="${esc(t.cargoUsdPerKg)}"></label>
+      ${route === 'by' ? `<label class="f"><span>Доставка Москва → Беларусь, BYN за 1 кг</span><input class="tar-perkg" inputmode="decimal" value="${esc(t.perKgByn)}"></label>` : ''}
+      <div class="f wide"><span>Фиксированные сборы на всю партию</span>
+        <div class="tar-fx-list">${(t.fixed || []).map((f) => fixedRow(f, route)).join('')}</div>
+        <button type="button" class="btn btn-ghost btn-sm" data-fx-add>+ Добавить сбор</button></div>
+    </div>`;
+  }
+  async function loadTariffs() {
+    const { res, d } = await api('/api/admin/tariffs');
+    if (!res.ok || !d.tariffs) return;
+    $('#tarBody').innerHTML = routeBlock('by', d.tariffs.by) + routeBlock('msk', d.tariffs.msk);
+  }
+  function gatherTariffs() {
+    const out = {};
+    document.querySelectorAll('#tarBody .tar-route').forEach((rt) => {
+      const o = { cargoUsdPerKg: rt.querySelector('.tar-cargo').value, fixed: [] };
+      const pk = rt.querySelector('.tar-perkg'); if (pk) o.perKgByn = pk.value;
+      rt.querySelectorAll('[data-fx]').forEach((fx) => o.fixed.push({ amount: fx.querySelector('.tf-amt').value, cur: fx.querySelector('.tf-cur').value, leg: fx.querySelector('.tf-leg').value }));
+      out[rt.dataset.route] = o;
+    });
+    return out;
+  }
+  $('#tarBody').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-fx-add]'); if (add) { add.previousElementSibling.insertAdjacentHTML('beforeend', fixedRow(null, add.closest('.tar-route').dataset.route)); return; }
+    const del = e.target.closest('[data-fx-del]'); if (del) del.closest('[data-fx]').remove();
+  });
+  $('#tarForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = e.target.querySelector('.msg'); msg.className = 'msg wide'; msg.textContent = '';
+    const { res, d } = await api('/api/admin/tariffs', gatherTariffs());
+    if (!res.ok) { msg.textContent = d.message || 'Ошибка'; return; }
+    $('#tarBody').innerHTML = routeBlock('by', d.tariffs.by) + routeBlock('msk', d.tariffs.msk);
+    msg.className = 'msg wide ok'; msg.textContent = 'Тарифы сохранены. Новые расчёты учитывают их сразу.';
+  });
+
   api('/api/admin/me').then(({ res, d }) => {
-    if (res.ok) { showApp(); load(); loadUpdates(); loadRefs(); }
+    if (res.ok) { showApp(); load(); loadUpdates(); loadRefs(); loadTariffs(); }
     else { showLogin(); if (res.status === 503) $('#loginForm .msg').textContent = d.message; }
   });
 })();

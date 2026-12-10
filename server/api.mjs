@@ -4,7 +4,7 @@ import * as A from './access.mjs';
 import { C, ACCESS_TTL, SESSION_TTL, ADMIN_TTL, signAccess, signAdmin, verifyAdmin, readCookie, cookie, safeNext, getEnv, secret } from './tokens.mjs';
 import { sha256hex } from './crypto.mjs';
 import { getRates, RatesError } from './rates.mjs';
-import { calculate, CalcError } from './calc.mjs';
+import { calculate, CalcError, getTariffs, saveTariffs } from './calc.mjs';
 import { getDb } from './store.mjs';
 import * as R from './referral.mjs';
 
@@ -135,9 +135,10 @@ export default async function handler(req, context) {
         if (st !== 'active') return json(402, { ok: false, error: 'expired', message: 'Срок доступа истёк.' });
         let rates;
         try { rates = await getRates(); } catch (e) { if (e instanceof RatesError) return json(503, { ok: false, error: 'rates_unavailable', message: e.message }); throw e; }
-        if (P('GET', 'rates')) return json(200, { ok: true, date: rates.date, source: rates.source, stale: !!rates.stale });
+        // Курсы — официальные НБ РБ (публичные данные). Нужны для быстрого калькулятора «Стоимость товара».
+        if (P('GET', 'rates')) return json(200, { ok: true, date: rates.date, source: rates.source, stale: !!rates.stale, byn: { BYN: 1, USD: rates.byn.USD, CNY: rates.byn.CNY, RUB: rates.byn.RUB } });
         await A.rateLimit('calc', u.id, 300, 3600);
-        try { return json(200, { ok: true, result: calculate(body, rates) }); } catch (e) { if (e instanceof CalcError) return json(400, { ok: false, error: 'bad_input', message: e.message }); throw e; }
+        try { return json(200, { ok: true, result: calculate(body, rates, await getTariffs()) }); } catch (e) { if (e instanceof CalcError) return json(400, { ok: false, error: 'bad_input', message: e.message }); throw e; }
       }
       if (P('GET', 'video')) {
         if (st !== 'active') return json(402, { ok: false, error: 'expired', message: 'Срок доступа истёк.' });
@@ -171,6 +172,8 @@ export default async function handler(req, context) {
       if (P('POST', 'admin/referrals/action')) return json(200, await R.adminSaleAction(body));
       if (P('POST', 'admin/referrals/assign')) return json(200, await R.adminAssign(body));
       if (P('POST', 'admin/action')) return json(200, await A.adminAction(body));
+      if (P('GET', 'admin/tariffs')) return json(200, { ok: true, tariffs: await getTariffs() });
+      if (P('POST', 'admin/tariffs')) return json(200, { ok: true, tariffs: await saveTariffs(body) });
       if (P('GET', 'admin/updates')) return json(200, { ok: true, releases: await listReleases() });
       if (P('POST', 'admin/updates')) return json(200, await saveRelease(body));
       if (P('POST', 'admin/updates/delete')) { const db = await getDb(); await db.del(`updates/${cleanVer(body.version)}`); return json(200, { ok: true }); }

@@ -45,3 +45,8 @@
 }
 .sub-h{font:700 15px var(--f-head);margin:20px 0 10px;color:var(--gold-2)}
 .b-pending{color:#e0b85a}.b-ready{color:#57c38a}.b-paid{color:#6fa8ff}.b-rejected{color:#e26464}
+.tar-route{grid-column:1/-1;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.tar-fx-list{display:grid;gap:8px;margin:8px 0}
+.tar-fx{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center}
+.tar-fx input,.tar-fx select{min-width:0}
+.tar-fx .btn-sm{padding:0 10px}
