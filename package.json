@@ -2,7 +2,7 @@
   "name": "cn-logistics-learning",
   "version": "2.0.0",
   "private": true,
-  "description": "CN LOGISTICS & SOURCING — образовательная платформа (Cloudflare Pages + Functions + D1)",
+  "description": "CN LOGISTICS & SOURCING — образовательная платформа (Cloudflare Workers + Static Assets + D1)",
   "type": "module",
   "engines": {
     "node": ">=20"
