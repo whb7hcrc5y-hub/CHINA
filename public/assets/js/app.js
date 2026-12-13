@@ -23,6 +23,7 @@ const total = LESSONS.length;
 const byN = (n) => LESSONS.find((l) => l.n === +n);
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cleanup = [];
+let heroCleanup = null;
 
 /* ───────── Toast ───────── */
 const toastEl = $('#toast');
@@ -238,7 +239,8 @@ function homeView() {
   <footer class="foot"><b>${esc(CONFIG.brand)}</b><br>Учебные материалы курса «${esc(CONFIG.courseName)}». Только для учеников курса.</footer>`;
   view.querySelector('[data-start]').addEventListener('click', openDrawer);
   $('#topbar').classList.add('on-hero');
-  cleanup.push(mountHero(view.querySelector('.hero')));
+  heroCleanup = mountHero(view.querySelector('.hero'));
+  cleanup.push(() => { heroCleanup?.(); heroCleanup = null; });
   const dm = view.querySelector('[data-delivery-map]'); if (dm) cleanup.push(mountDeliveryMap(dm));
   const onS = () => $('#topbar').classList.toggle('on-hero', scrollY < 40);
   addEventListener('scroll', onS, { passive: true });
@@ -492,6 +494,9 @@ const THEMES = [
   { id: 'chinamodern', group: 'premium', name: 'China Modern', sub: 'красный · золото', c: ['#140709', '#e0b45e', '#fbf0e6', '#781622'], desc: 'Современный китайский стиль — сдержанные красно‑золотые детали без перегруза.' },
   { id: 'minimal', group: 'premium', name: 'Minimal Light', sub: 'светлый · минимализм', c: ['#f4f5f7', '#3f4a5e', '#1a1f29', '#e7eaee'], desc: 'Чистый светлый интерфейс, аккуратная типографика и нейтральные акценты.' },
   { id: 'future', group: 'premium', name: 'Future Logistics', sub: 'стекло · свечения', c: ['#070a16', '#54cfe0', '#eef4ff', '#15306a'], desc: 'Технологичный стиль: стеклянные поверхности и мягкие бирюзово‑фиолетовые свечения.' },
+  // 3D-сцены главного экрана — Three.js загружается только при выборе этих тем.
+  { id: 'shanghai', group: '3d', name: 'Shanghai 3D', sub: 'ночной порт · мегаполис', c: ['#071522', '#d5a66b', '#eaf3f7', '#174c60'], desc: 'Объёмная ночная панорама Шанхая, порт, вода и контейнерный грузовик.' },
+  { id: 'alpine', group: '3d', name: 'Alpine 3D', sub: 'Альпы · снег · грузовик', c: ['#0b1820', '#d9c39b', '#eef4f5', '#536d78'], desc: 'Объёмная горная дорога в Альпах, хвойный лес, снегопад и грузовик.' },
   { id: 'midnight', name: 'Midnight Gold', sub: 'синий · золото', c: ['#070a12', '#c9a96a', '#f2eee6', '#13254a'], desc: 'Тёмно‑синий фон и тёплое золото — спокойное оформление по умолчанию.' },
   { id: 'ivory', name: 'Ivory', sub: 'крем · шампань', c: ['#f6f1e7', '#b08a45', '#211b12', '#e6dac4'], desc: 'Светлая кремовая тема с шампанским золотом — легче читать при дневном свете.' },
   { id: 'burgundy', name: 'Burgundy', sub: 'бордо · золото', c: ['#0d0507', '#cfa767', '#f6ece6', '#5c1424'], desc: 'Глубокий бордовый фон с тёплым золотом — камерно и дорого.' },
@@ -533,6 +538,13 @@ function setTheme(id) {
   const meta = document.querySelector('meta[name=theme-color]'); const t = THEMES.find((x) => x.id === id); if (meta && t) meta.content = t.c[0];
   if (changed) flashTheme();
   renderThemes();
+  // Если пользователь меняет тему на главной, пересоздаём сцену: mountHero
+  // выбирает 3D-модуль по текущему data-theme.
+  const heroRoot = document.querySelector('.hero');
+  if (heroRoot) {
+    heroCleanup?.();
+    heroCleanup = mountHero(heroRoot);
+  }
 }
 function renderThemes() {
   const cur = curTheme();
@@ -543,9 +555,10 @@ function renderThemes() {
     <button type="button" class="tc-zoom" data-zoom-theme="${t.id}" aria-label="Увеличить предпросмотр: ${t.name}"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4-4M10.5 7.5v6M7.5 10.5h6"/></svg></button>
   </div>`;
   const premium = THEMES.filter((t) => t.group === 'premium');
+  const threeD = THEMES.filter((t) => t.group === '3d');
   const atmo = THEMES.filter((t) => t.fx && t.group !== 'premium');
-  const classic = THEMES.filter((t) => !t.fx && t.group !== 'premium');
-  $('#themes').innerHTML = `<p class="themes-group">Премиум · новые</p>${premium.map(card).join('')}<p class="themes-group">Атмосферные · с анимацией</p>${atmo.map(card).join('')}<p class="themes-group">Классические</p>${classic.map(card).join('')}`;
+  const classic = THEMES.filter((t) => !t.fx && t.group !== 'premium' && t.group !== '3d');
+  $('#themes').innerHTML = `<p class="themes-group">Премиум · новые</p>${premium.map(card).join('')}<p class="themes-group">3D-сцены · главный экран</p>${threeD.map(card).join('')}<p class="themes-group">Атмосферные · с анимацией</p>${atmo.map(card).join('')}<p class="themes-group">Классические</p>${classic.map(card).join('')}`;
   const sw = $('#fxEnabled'); if (sw) sw.checked = !window.CNFX || window.CNFX.enabled();
 }
 $('#fxEnabled')?.addEventListener('change', (e) => window.CNFX?.set(e.target.checked));
