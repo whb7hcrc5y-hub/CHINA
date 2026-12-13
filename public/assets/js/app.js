@@ -504,11 +504,6 @@ const THEMES = [
   { id: 'sakura', fx: true, name: 'Sakura', sub: 'лепестки · сад', c: ['#fbf3f4', '#b2546e', '#2b1a20', '#f2c3cf'], desc: 'Светлая восточная тема, розовый сад и падающие лепестки сакуры.' },
   { id: 'cyber', fx: true, name: 'Cyber China', sub: 'неон · технологии', c: ['#05060d', '#22e3f5', '#eef7ff', '#ff3d93'], desc: 'Технологичная сетка и неоновые бирюзово‑розовые акценты.' },
 ];
-// Compatibility: reset removed experimental theme IDs saved on earlier visits.
-if (!THEMES.some((t) => t.id === document.documentElement.getAttribute('data-theme'))) {
-  document.documentElement.setAttribute('data-theme', 'midnight');
-  try { localStorage.setItem('cn-theme', 'midnight'); } catch {}
-}
 // Миниатюра настоящего интерфейса: наследует реальные переменные темы через data-theme —
 // цвета всегда совпадают с темами из themes.css, дублировать их не нужно.
 function themeMini(id, size = 'sm') {
