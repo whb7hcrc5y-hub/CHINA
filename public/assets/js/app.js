@@ -23,6 +23,7 @@ const total = LESSONS.length;
 const byN = (n) => LESSONS.find((l) => l.n === +n);
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cleanup = [];
+let heroCleanup = null;
 
 /* ───────── Toast ───────── */
 const toastEl = $('#toast');
@@ -238,7 +239,8 @@ function homeView() {
   <footer class="foot"><b>${esc(CONFIG.brand)}</b><br>Учебные материалы курса «${esc(CONFIG.courseName)}». Только для учеников курса.</footer>`;
   view.querySelector('[data-start]').addEventListener('click', openDrawer);
   $('#topbar').classList.add('on-hero');
-  cleanup.push(mountHero(view.querySelector('.hero')));
+  heroCleanup = mountHero(view.querySelector('.hero'));
+  cleanup.push(() => { heroCleanup?.(); heroCleanup = null; });
   const dm = view.querySelector('[data-delivery-map]'); if (dm) cleanup.push(mountDeliveryMap(dm));
   const onS = () => $('#topbar').classList.toggle('on-hero', scrollY < 40);
   addEventListener('scroll', onS, { passive: true });
@@ -536,6 +538,13 @@ function setTheme(id) {
   const meta = document.querySelector('meta[name=theme-color]'); const t = THEMES.find((x) => x.id === id); if (meta && t) meta.content = t.c[0];
   if (changed) flashTheme();
   renderThemes();
+  // Если пользователь меняет тему на главной, пересоздаём сцену: mountHero
+  // выбирает 3D-модуль по текущему data-theme.
+  const heroRoot = document.querySelector('.hero');
+  if (heroRoot) {
+    heroCleanup?.();
+    heroCleanup = mountHero(heroRoot);
+  }
 }
 function renderThemes() {
   const cur = curTheme();
