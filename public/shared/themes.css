@@ -112,7 +112,7 @@
   --road-1:#1c0a0d; --road-2:#12060a;
   --fx-1:#ffcf73; --fx-2:#ff5a45; --fx-glow:rgba(255,190,90,.45);
 }
-[data-theme="newyear"],[data-theme="alpine"]{
+[data-theme="newyear"]{
   color-scheme:dark;
   --bg:#06121f; --bg-2:#0a1828; --surface:#0d1d30; --surface-2:#12273e; --surface-3:#1a3552;
   --line:rgba(214,232,255,.12); --line-2:rgba(214,232,255,.22); --line-rgb:214,232,255;
@@ -223,7 +223,7 @@
    ПРЕМИУМ-ТЕМЫ (полностью меняют интерфейс, без тяжёлого анимированного фона)
    Premium Dark · China Modern · Minimal Light · Future Logistics
    ═══════════════════════════════════════════════════════════ */
-[data-theme="premium"],[data-theme="shanghai"]{
+[data-theme="premium"]{
   color-scheme:dark;
   --bg:#070b18; --bg-2:#0a1124; --surface:#0f1730; --surface-2:#16203e; --surface-3:#1f2b50;
   --line:rgba(226,214,180,.12); --line-2:rgba(226,214,180,.22); --line-rgb:226,214,180;

@@ -8,11 +8,11 @@ export function heroSky() {
   const r = rng(7);
   const stars = Array.from({ length: 46 }, () => {
     const x = (r() * 1600).toFixed(0), y = (r() * 470).toFixed(0), rad = (0.6 + r() * 1.3).toFixed(1);
-    return `<circle class="twinkle" cx="${x}" cy="${y}" r="${rad}" style="fill:var(--star)" opacity="${(0.25 + r() * 0.6).toFixed(2)}" style="animation-delay:${(r() * 4).toFixed(1)}s"/>`;
+    return `<circle class="twinkle" cx="${x}" cy="${y}" r="${rad}" style="fill:var(--star);opacity:${(0.25 + r() * 0.6).toFixed(2)};animation-delay:${(r() * 4).toFixed(1)}s"/>`;
   }).join('');
   const motes = Array.from({ length: 16 }, () => {
     const x = (r() * 1600).toFixed(0), y = (520 + r() * 380).toFixed(0);
-    return `<circle class="mote" cx="${x}" cy="${y}" r="${(0.8 + r() * 1.6).toFixed(1)}" style="fill:var(--gold-2)" opacity="${(0.25 + r() * 0.5).toFixed(2)}" style="animation-duration:${(9 + r() * 12).toFixed(1)}s;animation-delay:-${(r() * 12).toFixed(1)}s"/>`;
+    return `<circle class="mote" cx="${x}" cy="${y}" r="${(0.8 + r() * 1.6).toFixed(1)}" style="fill:var(--gold-2);opacity:${(0.25 + r() * 0.5).toFixed(2)};animation-duration:${(9 + r() * 12).toFixed(1)}s;animation-delay:-${(r() * 12).toFixed(1)}s"/>`;
   }).join('');
   const cloud = (y, s, dur, delay, op) => `<g class="cloud" style="animation-duration:${dur}s;animation-delay:-${delay}s"><g transform="translate(0 ${y}) scale(${s})" opacity="${op}">
       <ellipse cx="0" cy="0" rx="260" ry="46" fill="url(#cl)"/><ellipse cx="120" cy="-24" rx="170" ry="44" fill="url(#cl)"/><ellipse cx="-110" cy="-12" rx="150" ry="34" fill="url(#cl)"/></g></g>`;
@@ -107,19 +107,6 @@ export function mountHero(root) {
   const sky = root.querySelector('.hero-scene');
   const strip = root.querySelector('.hero-road');
   sky.innerHTML = heroSky();
-  let scene3dCleanup = null, scene3dToken = 0;
-  const theme3d = document.documentElement.getAttribute('data-theme') || 'midnight';
-  if (theme3d === 'shanghai' || theme3d === 'alpine') {
-    const token = ++scene3dToken;
-    import('./hero-3d.js').then(({ mount3DScene }) => {
-      if (token !== scene3dToken || !sky.isConnected) return;
-      return mount3DScene(sky, theme3d);
-    }).then(cleanup => {
-      if (token !== scene3dToken) { cleanup?.(); return; }
-      scene3dCleanup = cleanup;
-      sky.classList.add('webgl-ready');
-    }).catch(error => console.warn('CN 3D scene unavailable; using vector fallback.', error));
-  }
   const H = 400;
   let W = 0, anim = null;
 
@@ -178,5 +165,5 @@ export function mountHero(root) {
     addEventListener('scroll', onScroll, { passive: true });
     if (matchMedia('(hover:hover) and (pointer:fine)').matches) addEventListener('pointermove', onMove, { passive: true });
   }
-  return () => { scene3dToken++; scene3dCleanup?.(); ro.disconnect(); anim?.cancel(); removeEventListener('scroll', onScroll); removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
+  return () => { ro.disconnect(); anim?.cancel(); removeEventListener('scroll', onScroll); removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
 }
