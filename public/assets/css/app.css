@@ -1146,3 +1146,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-3;pointer-events:none;
   body::before,.dm-flow,.dm-pt.on .dm-pt-ping,.tc-dot{animation:none!important}
   .lesson-grid>.lcard,.memo-grid>.memo-link,.cards>.icard{transition-delay:0!important}
 }
+
+
+/* ───────── Real-time 3D world scenes (Shanghai / Alpine) ───────── */
+.hero-scene{overflow:hidden}
+.hero-scene .hero-3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;pointer-events:none}
+.hero-scene.webgl-ready>svg{opacity:0;visibility:hidden}
+.hero-scene .world-scene{transition:opacity .45s ease}
+@media (max-width:760px){.hero-scene .hero-3d-canvas{filter:saturate(.94)}}
+@media (prefers-reduced-motion:reduce){.hero-scene .hero-3d-canvas{filter:none}}
