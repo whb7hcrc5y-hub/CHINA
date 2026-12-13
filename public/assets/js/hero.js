@@ -107,6 +107,19 @@ export function mountHero(root) {
   const sky = root.querySelector('.hero-scene');
   const strip = root.querySelector('.hero-road');
   sky.innerHTML = heroSky();
+  let scene3dCleanup = null, scene3dToken = 0;
+  const theme3d = document.documentElement.getAttribute('data-theme') || 'midnight';
+  if (theme3d === 'shanghai' || theme3d === 'alpine') {
+    const token = ++scene3dToken;
+    import('./hero-3d.js').then(({ mount3DScene }) => {
+      if (token !== scene3dToken || !sky.isConnected) return;
+      return mount3DScene(sky, theme3d);
+    }).then(cleanup => {
+      if (token !== scene3dToken) { cleanup?.(); return; }
+      scene3dCleanup = cleanup;
+      sky.classList.add('webgl-ready');
+    }).catch(error => console.warn('CN 3D scene unavailable; using vector fallback.', error));
+  }
   const H = 400;
   let W = 0, anim = null;
 
@@ -165,5 +178,5 @@ export function mountHero(root) {
     addEventListener('scroll', onScroll, { passive: true });
     if (matchMedia('(hover:hover) and (pointer:fine)').matches) addEventListener('pointermove', onMove, { passive: true });
   }
-  return () => { ro.disconnect(); anim?.cancel(); removeEventListener('scroll', onScroll); removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
+  return () => { scene3dToken++; scene3dCleanup?.(); ro.disconnect(); anim?.cancel(); removeEventListener('scroll', onScroll); removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
 }
