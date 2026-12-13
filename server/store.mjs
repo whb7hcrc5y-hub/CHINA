@@ -39,7 +39,7 @@ let db = null, dbFor = null;
 export async function getDb() {
   if (globalThis.__CN_DB__) return globalThis.__CN_DB__; // локально и в тестах
   const d1 = globalThis.__CN_ENV__?.DB;
-  if (!d1) throw new Error('База данных D1 не подключена: добавьте привязку DB в настройках Cloudflare Pages.');
+  if (!d1) throw new Error('База данных D1 не подключена: добавьте привязку DB в настройках Cloudflare Workers.');
   if (dbFor !== d1) { db = new D1Store(d1); dbFor = d1; }
   return db;
 }

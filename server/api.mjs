@@ -1,4 +1,4 @@
-// Единый серверный API платформы: /api/*  (Cloudflare Pages Functions → functions/api/[[path]].js)
+// Единый серверный API платформы: /api/*  (Cloudflare Workers → server/worker.mjs)
 // Все проверки кодов, паролей, сроков и прав выполняются здесь, на сервере.
 import * as A from './access.mjs';
 import { C, ACCESS_TTL, SESSION_TTL, ADMIN_TTL, signAccess, signAdmin, verifyAdmin, readCookie, cookie, safeNext, getEnv, secret } from './tokens.mjs';
